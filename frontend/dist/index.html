@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STOCK PRO By Artificial-Unintellegence</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Splash: dark from the first paint, shown during the market scan -->
+<div id="splash" class="overlay splash">
+  <div class="stage">
+    <img src="img/bull.png" alt="" class="splash-logo">
+    <h1>STOCK PRO</h1>
+    <p class="sub">NSE 15m ORB · VWAP · RVOL · Monte Carlo</p>
+    <div class="bar-track"><div class="bar-fill" id="splashBar"></div></div>
+    <div class="step-txt" id="splashMsg">Starting…</div>
+  </div>
+</div>
+
+<!-- Login -->
+<div id="login" class="overlay hidden">
+  <div class="card login-card">
+    <img src="img/bull.png" alt="" class="login-logo">
+    <h2>Sign in to StockPro</h2>
+    <label>Email<input id="lgEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+    <label class="check"><input id="lgRemember" type="checkbox" checked> Keep me signed in on this device</label>
+    <div id="lgErr" class="err hidden"></div>
+    <button id="lgBtn" class="primary wide">Sign in</button>
+    <p class="fine">Your email stays on this device and is used only to match your PRO licence.</p>
+    <p class="fine disclaimer" id="lgDisclaimer"></p>
+  </div>
+</div>
+
+<div id="appRoot" class="hidden">
+  <header class="topbar" data-tour="1">
+    <div class="brand"><img src="img/bull.png" alt=""><b>STOCK PRO</b><span class="pulse"></span><span id="topStats" class="muted"></span><span id="dataTag" class="tag hidden">DEMO DATA</span></div>
+    <div class="top-mid">
+      <span id="istPill" class="pill-lg" title="NSE session (IST)">—</span>
+      <span id="niftyPill" class="pill-lg" title="Nifty 50 vs its opening range">NIFTY —</span>
+      <span id="proxBadge" class="pill-lg prox" data-tour="2">—<span class="info" data-tip="Distance from the live price to the 15-minute Opening Range High. Amber when within 0.50%, green once the breakout has triggered.">i</span></span>
+    </div>
+    <div class="top-right">
+      <span id="tickTime" class="muted"></span>
+      <button id="alertBtn" class="pill">Alerts: OFF</button>
+      <button id="journalBtn" class="pill">Journal</button>
+      <button id="rescanBtn" class="pill" title="Run the market scan again">Rescan</button>
+      <button id="planBtn" class="pill plan">FREE</button>
+      <button id="gearBtn" class="icon-btn" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="panel left">
+      <div id="topPick" class="top-pick" data-tour="3">
+        <span id="tpBadge" class="tp-badge">#1</span>
+        <div class="tp-body"><b id="tpSym">—</b> <span id="tpGates"></span><div id="tpMeta" class="muted"></div></div>
+        <div class="tp-px"><div id="tpPx"></div><div id="tpTgt" class="muted"></div></div>
+      </div>
+      <div id="sectorBar" class="sector-bar" data-tour="4"></div>
+      <div class="row filters" data-tour="5">
+        <button class="pill on" data-filter="ALL">All</button>
+        <button class="pill" data-filter="TRIG">Triggered</button>
+        <button class="pill" data-filter="GAIN">Gainers</button>
+        <button class="pill user" data-filter="USER">User Added Script <span class="pro-tag">PRO</span></button>
+        <button class="pill" id="swingBtn">Swing Setups (1x CNC)</button>
+        <button class="pill" id="mtfBtn">Gap &amp; MTF (15m/1h) <span class="pro-tag">PRO</span></button>
+      </div>
+      <div class="row">
+        <input id="searchBox" placeholder="Filter list…" class="grow">
+        <div class="add-wrap"><input id="addSym" placeholder="Add NSE symbol (PRO)" autocomplete="off"><button id="addBtn">+ Add</button><div id="acMenu" class="ac-menu"></div></div>
+      </div>
+      <div class="scroll-y">
+        <table class="wl"><thead><tr><th>Symbol</th><th>Live</th><th>Prev</th><th>Today</th><th>Status</th><th class="r">2R Target</th></tr></thead>
+        <tbody id="wbody"></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel right">
+      <div class="row between">
+        <div><div id="hdr" class="hdr">—</div><div id="subhdr" class="muted"></div></div>
+        <div class="row"><button id="copyBtn">Copy Order</button><button id="paperBtn" class="primary">+ Paper Trade</button></div>
+      </div>
+      <div id="fundBar" class="fund-bar"></div>
+      <div class="chart-wrap" data-tour="6"><canvas id="chart"></canvas><div id="ohlcTip"></div></div>
+      <div>
+        <div class="rr-labels"><span class="dn">SL</span><span>Entry (15m ORB)</span><span>SL @ 1R</span><span class="up">Target 2R</span></div>
+        <div class="rr-track" id="rrTrack"><div class="rr-mark" id="rrEntry"></div><div class="rr-mark r1" id="rr1R"></div><div class="rr-pin" id="rrPin"></div></div>
+        <div class="row between"><span id="livePos" class="muted"></span><span id="trailBadge" class="trail"></span></div>
+      </div>
+      <div class="grid4">
+        <div class="box"><small>Entry Level</small><h3 id="pEntry">—</h3></div>
+        <div class="box"><small>Stop-Loss</small><h3 id="pStop" class="dn">—</h3></div>
+        <div class="box"><small>Target (2R)</small><h3 id="pTarget" class="up">—</h3></div>
+        <div class="box"><small>Risk / Share</small><h3 id="pRisk">—</h3></div>
+      </div>
+      <div class="sizer" data-tour="7">
+        <div class="row">
+          <select id="brkSel"></select>
+          <select id="prodSel"><option value="MIS">5x MIS</option><option value="CNC">1x CNC</option></select>
+          <label class="muted">Qty <input id="qty" type="number" min="1" step="1" class="qty"></label>
+          <span id="fees" class="muted"></span>
+        </div>
+        <div class="grid4">
+          <div class="box"><small id="capLbl">Margin (5x MIS)</small><h3 id="cap">—</h3><span id="exposure" class="muted"></span></div>
+          <div class="box"><small>Gross Profit @ 2R</small><h3 id="gross" class="up">—</h3><span id="maxLoss" class="muted"></span></div>
+          <div class="box"><small>Net After Charges</small><h3 id="net">—</h3><span class="muted">STT · exch · SEBI · stamp · GST · brokerage</span></div>
+          <div class="box"><small>3R Target</small><h3 id="t3r">—</h3></div>
+        </div>
+        <div id="scaleOut" class="locked-box"><b>PRO Scale-Out (50% @ 1.5R + 50% @ 3R):</b> <span id="soText"></span></div>
+      </div>
+      <div data-tour="8">
+        <div class="bar" id="mcBar"><div id="mcT" class="mc-t"></div><div id="mcS" class="mc-s"></div><div id="mcO" class="mc-o"></div></div>
+        <div id="verdict" class="locked-box"></div>
+        <div class="row"><button id="ruinBtn">Risk of ruin <span class="pro-tag">PRO</span></button><span id="ruinOut" class="muted"></span>
+          <span class="grow"></span><button id="csvBtn">Export CSV</button><button id="reportBtn">Save Report</button></div>
+      </div>
+    </section>
+  </main>
+  <footer class="disclaimer-bar" id="footDisclaimer"></footer>
+</div>
+
+<!-- Modals -->
+<div id="journalModal" class="overlay modal hidden"><div class="card wide-card">
+  <div class="row between"><h3>Paper Trade Journal</h3><div class="row"><button id="jClear">Clear closed</button><button class="close" data-close>Close</button></div></div>
+  <div id="jSummary" class="muted"></div>
+  <div class="scroll-y tall"><table><thead><tr><th>Time</th><th>Symbol</th><th class="r">Qty</th><th class="r">Entry</th><th class="r">SL / Target</th><th class="r">Live / Exit</th><th class="r">Net P&amp;L</th><th>Status</th><th></th></tr></thead><tbody id="jBody"></tbody></table></div>
+</div></div>
+
+<div id="swingModal" class="overlay modal hidden"><div class="card wide-card">
+  <div class="row between"><div><h3>Swing Setups (1x CNC)</h3><div id="swingSub" class="muted"></div></div><button class="close" data-close>Close</button></div>
+  <div class="scroll-y tall"><table><thead><tr><th>Symbol</th><th class="r">Price</th><th class="r">Chg%</th><th class="r">20/50 DMA</th><th class="r">RVOL</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Target</th><th class="r">Qty</th></tr></thead><tbody id="swingBody"></tbody></table></div>
+</div></div>
+
+<div id="mtfModal" class="overlay modal hidden"><div class="card wide-card">
+  <div class="row between"><div><h3>Opening Gap &amp; Multi-Timeframe Radar</h3><div id="mtfSub" class="muted"></div></div><div class="row"><button id="mtfCsv">Export CSV</button><button class="close" data-close>Close</button></div></div>
+  <div class="row"><button class="pill on" data-mtf="all">All</button><button class="pill" data-mtf="bull">5/5 Confluence</button><button class="pill" data-mtf="gap">Gap &amp; Go (&gt;1.5%)</button><button class="pill" data-mtf="vol">RVOL Shock (&gt;2x)</button><button class="pill" data-mtf="adx">VWAP + ADX (&gt;25)</button></div>
+  <div class="scroll-y tall"><table><thead><tr><th>Symbol</th><th class="r">Gap%</th><th class="r">RVOL</th><th>VWAP</th><th class="r">ADX</th><th>5m</th><th>15m</th><th>1h</th><th>44-DMA</th><th class="r">RSI</th><th>Confluence</th><th></th></tr></thead><tbody id="mtfBody"></tbody></table></div>
+</div></div>
+
+<div id="alertsModal" class="overlay modal hidden"><div class="card">
+  <div class="row between"><h3>Alerts</h3><button class="close" data-close>Close</button></div>
+  <label class="check"><input id="aDesk" type="checkbox"> Desktop notifications</label>
+  <label class="check"><input id="aSound" type="checkbox"> Breakout chime in the app</label>
+  <label>ntfy topic (phone push, no sign-up)<input id="aNtfy" placeholder="pick-a-private-topic-name"></label>
+  <label>Telegram bot token<input id="aTgTok" placeholder="From @BotFather"></label>
+  <label>Telegram chat id<div class="row"><input id="aTgCid" class="grow"><button id="aDetect">Auto-detect</button></div></label>
+  <div id="aMsg" class="muted"></div>
+  <div class="row"><button id="aSave" class="primary">Save</button><button id="aTest">Send test alert</button></div>
+</div></div>
+
+<div id="setModal" class="overlay modal hidden"><div class="card">
+  <div class="row between"><h3>Settings</h3><button class="close" data-close>Close</button></div>
+  <div class="row"><span>Theme</span><button class="pill" id="darkPill">Dark</button><button class="pill" id="lightPill">Light</button></div>
+  <label>Capital (₹)<input id="sCap" type="number" min="1"></label>
+  <label>Max risk per trade (₹)<input id="sRisk" type="number" min="1"></label>
+  <label class="check"><input id="sEOD" type="checkbox"> Save an end-of-day report at 3:35 PM IST</label>
+  <label class="check"><input id="sTele" type="checkbox"> Share anonymous usage statistics to help improve StockPro</label>
+  <div class="row"><button id="sSave" class="primary">Save</button><button id="sAlerts">Alerts…</button><button id="sTour">Replay tour</button><button id="sLogout">Sign out</button></div>
+  <div class="fine" id="sInfo"></div>
+</div></div>
+
+<div id="proModal" class="overlay modal hidden"><div class="card">
+  <div class="row between"><h3>Upgrade to StockPro PRO</h3><button class="close" data-close>Close</button></div>
+  <p id="proPrice" class="price"></p>
+  <ul class="pro-list"><li>Custom watchlist &amp; live symbol search</li><li>Opening Gap &amp; 5-gate MTF radar with CSV export</li><li>PRO scale-out simulator (50% @ 1.5R + 50% @ 3R)</li><li>Monte Carlo edge verdict &amp; risk of ruin</li></ul>
+  <button id="proCheckout" class="primary wide">Subscribe</button>
+  <details id="proActivateBox"><summary>Already subscribed? Activate this device</summary>
+    <label>Email used to pay<input id="pEmail" type="email"></label>
+    <label>Subscription ID (from your receipt)<input id="pSub"></label>
+    <button id="pActivate">Activate</button></details>
+  <details><summary>Have a licence key?</summary>
+    <textarea id="pKey" rows="3" placeholder="Paste licence key"></textarea>
+    <button id="pApply">Apply key</button>
+    <p class="fine">Device ID: <code id="pDevice"></code></p></details>
+  <div id="proMsg" class="muted"></div>
+</div></div>
+
+<div id="quitModal" class="overlay modal hidden"><div class="card quit-card">
+  <img src="img/bull.png" alt="" class="login-logo">
+  <h3>Quit StockPro?</h3>
+  <p class="muted">Live scanning and alerts stop until you open StockPro again.</p>
+  <div class="row center"><button id="quitCancel">Cancel</button><button id="quitOk" class="danger">Quit App</button></div>
+</div></div>
+
+<div id="tour" class="tour hidden"><div class="tour-ring" id="tourRing"></div>
+  <div class="tour-card" id="tourCard"><div id="tourStep" class="muted"></div><b id="tourTitle"></b><p id="tourText"></p>
+  <div class="row between"><button id="tourSkip">Skip</button><div class="row"><button id="tourBack">Back</button><button id="tourNext" class="primary">Next</button></div></div></div>
+</div>
+
+<div id="toastBox"></div>
+<script src="app.js"></script>
+</body>
+</html>

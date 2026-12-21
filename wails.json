@@ -1,0 +1,22 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "StockPro",
+  "outputfilename": "StockPro",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "assetdir": "frontend/dist",
+  "reloaddirs": "frontend/dist",
+  "wailsjsdir": "",
+  "author": {
+    "name": "Artificial-Unintellegence",
+    "email": ""
+  },
+  "info": {
+    "companyName": "Artificial-Unintellegence",
+    "productName": "StockPro",
+    "productVersion": "0.1.0",
+    "copyright": "Copyright © Artificial-Unintellegence",
+    "comments": "NSE ORB screener. Analytical software only, not investment advice."
+  }
+}

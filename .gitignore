@@ -1,0 +1,5 @@
+build/bin/
+coverage.out
+.localhome/
+*.tmp
+.DS_Store

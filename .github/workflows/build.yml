@@ -1,0 +1,191 @@
+# Builds StockPro on every push to main: tests with the 90% coverage gate,
+# then installers for Windows (64-bit and 32-bit .exe), macOS (.dmg) and
+# Ubuntu/Debian (.deb). After a fully successful run, artifacts from older
+# runs are deleted so repository storage stays small.
+#
+# Optional repository variables (Settings > Secrets and variables > Actions > Variables):
+#   LICENCE_PUBLIC_KEY  Ed25519 public key (base64) that verifies licences and pricing
+#   PRICING_URL         https URL of the signed pricing.json in the bucket
+#   API_BASE            https URL of the small activation endpoint
+#   TELEMETRY_URL       https URL that accepts telemetry batches
+# Optional secrets for signed macOS builds:
+#   APPLE_CERT_P12_BASE64, APPLE_CERT_PASSWORD, APPLE_SIGNING_IDENTITY,
+#   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD
+# Without them the build still succeeds: the app is built with Free-plan
+# defaults and the macOS app is ad-hoc signed (testers right-click > Open).
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WAILS_VERSION: v2.10.1
+  BI: github.com/Artificial-Unintellegence/OrbPro/internal/buildinfo
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Desktop libraries (the app package links GTK/WebKit)
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Format and vet
+        run: make vet
+      - name: Tests with 90% coverage gate
+        run: make cover MIN_COVER=90
+        env:
+          CGO_ENABLED: "1"
+          GOFLAGS: -tags=webkit2_41
+
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      ldflags: ${{ steps.v.outputs.ldflags }}
+    steps:
+      - id: v
+        run: |
+          v="0.1.${GITHUB_RUN_NUMBER}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "ldflags=-X $BI.Version=$v -X $BI.LicencePublicKey=${{ vars.LICENCE_PUBLIC_KEY }} -X $BI.PricingURL=${{ vars.PRICING_URL }} -X $BI.APIBase=${{ vars.API_BASE }} -X $BI.TelemetryURL=${{ vars.TELEMETRY_URL }}" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: [test, version]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      - name: Build 64-bit and 32-bit
+        shell: bash
+        run: |
+          wails build -clean -skipbindings -platform windows/amd64 -o StockPro-amd64.exe -ldflags "${{ needs.version.outputs.ldflags }}"
+          wails build -skipbindings -platform windows/386 -o StockPro-386.exe -ldflags "${{ needs.version.outputs.ldflags }}"
+      - name: WebView2 bootstrapper
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile build\windows\installer\MicrosoftEdgeWebview2Setup.exe
+      - name: Installers (NSIS)
+        shell: pwsh
+        working-directory: build/windows/installer
+        run: |
+          foreach ($a in @("amd64","386")) {
+            & makensis -V2 "-DVERSION=${{ needs.version.outputs.version }}" "-DARCH=$a" "-DBINARY=..\..\bin\StockPro-$a.exe" "-DWEBVIEW2_BOOTSTRAPPER=MicrosoftEdgeWebview2Setup.exe" stockpro.nsi
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StockPro-windows
+          path: build/bin/*-setup.exe
+          retention-days: 14
+          if-no-files-found: error
+
+  macos:
+    needs: [test, version]
+    runs-on: macos-14
+    env:
+      HAS_NOTARY: ${{ secrets.APPLE_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      - name: Build universal app (Apple silicon + Intel)
+        run: wails build -clean -skipbindings -platform darwin/universal -ldflags "${{ needs.version.outputs.ldflags }}"
+      - name: Sign
+        env:
+          P12: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -z "$P12" ]; then
+            echo "No Apple certificate: ad-hoc signing for testing only."
+            codesign --force --deep -s - build/bin/StockPro.app
+            exit 0
+          fi
+          echo "$P12" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+          codesign --force --deep --options runtime --timestamp -s "$IDENTITY" build/bin/StockPro.app
+          rm cert.p12
+      - name: Disk image
+        run: build/package/make-dmg.sh "${{ needs.version.outputs.version }}" universal
+      - name: Notarise
+        if: env.HAS_NOTARY == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          dmg="build/bin/StockPro-${{ needs.version.outputs.version }}-macos-universal.dmg"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "$dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StockPro-macos
+          path: build/bin/*.dmg
+          retention-days: 14
+          if-no-files-found: error
+
+  linux:
+    needs: [test, version]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      - name: Build
+        run: wails build -clean -skipbindings -tags webkit2_41 -ldflags "${{ needs.version.outputs.ldflags }}"
+      - name: Debian package
+        run: build/package/make-deb.sh "${{ needs.version.outputs.version }}" amd64
+      - name: Check the package installs
+        run: |
+          sudo apt-get install -y ./build/bin/stockpro_*_amd64.deb
+          test -x /usr/bin/stockpro && test -f /usr/share/applications/stockpro.desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StockPro-linux
+          path: build/bin/*.deb
+          retention-days: 14
+          if-no-files-found: error
+
+  # Storage hygiene: once every installer built, delete artifacts of older runs.
+  prune:
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo, { owner, repo, per_page: 100 });
+            let removed = 0;
+            for (const a of artifacts) {
+              if (a.workflow_run && a.workflow_run.id !== context.runId && !a.expired) {
+                await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: a.id });
+                removed++;
+              }
+            }
+            core.info(`Deleted ${removed} artifacts from older runs.`);
