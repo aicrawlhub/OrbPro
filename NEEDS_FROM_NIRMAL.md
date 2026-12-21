@@ -57,5 +57,5 @@ Yahoo's top-movers screener and company-summary endpoints (market cap, ROE, P/E,
 ## 8. Decisions
 
 - [ ] **32-bit Windows:** CI builds a 32-bit installer as the spec asks. Do we still need it? Very few PCs run 32-bit Windows 10/11 now.
-- [ ] **CI trigger:** the spec says to build only on an explicit release, but KK asked for a build on every push to `main`, so CI does that. Old artifacts are deleted after each successful run.
+- [ ] **CI trigger:** the spec says to build only on an explicit release, but KK asked for a build on every push to `main`, so CI does that. Each build publishes its installers as a GitHub Release (only the newest 5 are kept), because the org's Actions artifact storage is full. Clearing old artifacts in the other repos or raising that limit would let CI use artifacts again if preferred.
 - [ ] **What Free includes:** Free currently matches stock-pro-desk. That means the scanner, sizer, chart, journal, swing tab and alerts. PRO adds the custom watchlist, the Gap & MTF radar with CSV, the scale-out projection and the Monte Carlo verdict with risk of ruin. The list is in the signed pricing file, so it can change without a new app release.

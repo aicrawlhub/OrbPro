@@ -50,7 +50,7 @@ To try PRO locally, run `go run ./cmd/licensetool keygen`, then build with that 
 | `cmd/stockpro-scan` | Headless scanner CLI |
 | `cmd/licensetool` | Publisher tool for signing licences and the pricing file |
 | `build/` | Icons, Windows NSIS installer, `.dmg` and `.deb` packaging scripts |
-| `.github/workflows/build.yml` | CI: tests and the coverage gate, then all installers, on every push to `main` |
+| `.github/workflows/build.yml` | CI: tests and the coverage gate, then all installers published to GitHub Releases, on every push to `main` |
 
 ## Backend
 

@@ -1,7 +1,8 @@
 # Builds StockPro on every push to main: tests with the 90% coverage gate,
 # then installers for Windows (64-bit and 32-bit .exe), macOS (.dmg) and
-# Ubuntu/Debian (.deb). After a fully successful run, artifacts from older
-# runs are deleted so repository storage stays small.
+# Ubuntu/Debian (.deb). The installers are published as a GitHub Release
+# (v0.1.<run number>) on the repo's Releases page. Releases do not use the
+# Actions artifact storage quota. Only the newest 5 releases are kept.
 #
 # Optional repository variables (Settings > Secrets and variables > Actions > Variables):
 #   LICENCE_PUBLIC_KEY  Ed25519 public key (base64) that verifies licences and pricing
@@ -61,8 +62,26 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "ldflags=-X $BI.Version=$v -X $BI.LicencePublicKey=${{ vars.LICENCE_PUBLIC_KEY }} -X $BI.PricingURL=${{ vars.PRICING_URL }} -X $BI.APIBase=${{ vars.API_BASE }} -X $BI.TelemetryURL=${{ vars.TELEMETRY_URL }}" >> "$GITHUB_OUTPUT"
 
-  windows:
+  # Draft-free prerelease that the platform jobs attach their installers to.
+  release:
     needs: [test, version]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Create release v${{ needs.version.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ needs.version.outputs.version }}" -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "StockPro ${{ needs.version.outputs.version }} (build in progress)" \
+            --notes "Built from ${GITHUB_SHA::7} on main. Installers are attached as each platform finishes."
+
+  windows:
+    needs: [test, version, release]
+    permissions:
+      contents: write
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -91,15 +110,16 @@ jobs:
             & makensis -V2 "-DVERSION=${{ needs.version.outputs.version }}" "-DARCH=$a" "-DBINARY=..\..\bin\StockPro-$a.exe" "-DWEBVIEW2_BOOTSTRAPPER=MicrosoftEdgeWebview2Setup.exe" stockpro.nsi
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - uses: actions/upload-artifact@v5
-        with:
-          name: StockPro-windows
-          path: build/bin/*-setup.exe
-          retention-days: 3
-          if-no-files-found: error
+      - name: Upload to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.version.outputs.version }}" build/bin/*-setup.exe --clobber -R "$GITHUB_REPOSITORY"
 
   macos:
-    needs: [test, version]
+    needs: [test, version, release]
+    permissions:
+      contents: write
     runs-on: macos-latest
     env:
       HAS_NOTARY: ${{ secrets.APPLE_ID != '' }}
@@ -142,15 +162,16 @@ jobs:
           dmg="build/bin/StockPro-${{ needs.version.outputs.version }}-macos-universal.dmg"
           xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
           xcrun stapler staple "$dmg"
-      - uses: actions/upload-artifact@v5
-        with:
-          name: StockPro-macos
-          path: build/bin/*.dmg
-          retention-days: 3
-          if-no-files-found: error
+      - name: Upload to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.version.outputs.version }}" build/bin/*.dmg --clobber -R "$GITHUB_REPOSITORY"
 
   linux:
-    needs: [test, version]
+    needs: [test, version, release]
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -167,30 +188,35 @@ jobs:
         run: |
           sudo apt-get install -y ./build/bin/stockpro_*_amd64.deb
           test -x /usr/bin/stockpro && test -f /usr/share/applications/stockpro.desktop
-      - uses: actions/upload-artifact@v5
-        with:
-          name: StockPro-linux
-          path: build/bin/*.deb
-          retention-days: 3
-          if-no-files-found: error
+      - name: Upload to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.version.outputs.version }}" build/bin/*.deb --clobber -R "$GITHUB_REPOSITORY"
 
-  # Storage hygiene: once every installer built, delete artifacts of older runs.
-  prune:
-    needs: [windows, macos, linux]
+  # Once every installer is attached: mark the release as latest and keep only the newest 5.
+  publish:
+    needs: [version, windows, macos, linux]
     runs-on: ubuntu-24.04
     permissions:
-      actions: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/github-script@v8
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo, { owner, repo, per_page: 100 });
-            let removed = 0;
-            for (const a of artifacts) {
-              if (a.workflow_run && a.workflow_run.id !== context.runId && !a.expired) {
-                await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: a.id });
-                removed++;
-              }
-            }
-            core.info(`Deleted ${removed} artifacts from older runs.`);
+      - name: Publish
+        run: |
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease=false --latest \
+            --title "StockPro ${{ needs.version.outputs.version }}" \
+            --notes "Built from ${GITHUB_SHA::7} on main.
+
+          Windows: StockPro-*-windows-amd64-setup.exe (64-bit) or -386-setup.exe (32-bit)
+          macOS: StockPro-*-macos-universal.dmg (Apple silicon and Intel)
+          Ubuntu/Debian: stockpro_*_amd64.deb, install with: sudo apt install ./stockpro_*_amd64.deb
+
+          Test builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper will warn on first open."
+      - name: Keep only the newest 5 releases
+        run: |
+          gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
+            -q 'sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+          while read -r t; do gh release delete "$t" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag; done
