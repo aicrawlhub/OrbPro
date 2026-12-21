@@ -157,7 +157,7 @@
   <label>Max risk per trade (₹)<input id="sRisk" type="number" min="1"></label>
   <label class="check"><input id="sEOD" type="checkbox"> Save an end-of-day report at 3:35 PM IST</label>
   <label class="check"><input id="sTele" type="checkbox"> Share anonymous usage statistics to help improve StockPro</label>
-  <div class="row"><button id="sSave" class="primary">Save</button><button id="sAlerts">Alerts…</button><button id="sTour">Replay tour</button><button id="sLogout">Sign out</button></div>
+  <div class="row"><button id="sSave" class="primary">Save</button><button id="sAlerts">Alerts…</button><button id="sTour">Replay tour</button><button id="sLogout">Sign out</button><button id="sUpdate">Check for updates</button></div>
   <div class="fine" id="sInfo"></div>
 </div></div>
 
@@ -188,6 +188,14 @@
   <div class="tour-card" id="tourCard"><div id="tourStep" class="muted"></div><b id="tourTitle"></b><p id="tourText"></p>
   <div class="row between"><button id="tourSkip">Skip</button><div class="row"><button id="tourBack">Back</button><button id="tourNext" class="primary">Next</button></div></div></div>
 </div>
+
+<div id="updModal" class="overlay modal hidden"><div class="card">
+  <div class="row between"><h3 id="updTitle">Update available</h3><button class="close" id="updLater">Later</button></div>
+  <p id="updText">A new version of StockPro is ready.</p>
+  <pre class="fine" id="updNotes"></pre>
+  <div class="row"><button id="updNow" class="primary">Update now</button><span class="muted" id="updStatus"></span></div>
+  <p class="fine">StockPro closes while it updates. Your settings, journal and licence are kept.</p>
+</div></div>
 
 <div id="toastBox"></div>
 <script src="app.js"></script>

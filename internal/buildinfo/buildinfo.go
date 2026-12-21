@@ -6,7 +6,7 @@
 //	-X github.com/Artificial-Unintellegence/OrbPro/internal/buildinfo.LicencePublicKey=<base64>
 //
 // All are optional. Left empty, the app runs on the Free plan with built-in
-// pricing, no online activation and no telemetry upload.
+// pricing, no online activation, no telemetry upload and no self-update.
 package buildinfo
 
 var (
@@ -20,4 +20,8 @@ var (
 	APIBase = ""
 	// TelemetryURL receives consented usage batches.
 	TelemetryURL = ""
+	// UpdateURL is the signed update.json manifest for the self-updater.
+	UpdateURL = ""
+	// UpdatePublicKey verifies update.json (base64 Ed25519, separate from the licence key).
+	UpdatePublicKey = ""
 )

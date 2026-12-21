@@ -333,6 +333,21 @@ function openSettings() {
   show("setModal");
 }
 
+// ---------- self-update ----------
+function offerUpdate(av, manual) {
+  if (!S.boot || $("appRoot").classList.contains("hidden")) { setTimeout(() => offerUpdate(av, manual), 3000); return; }
+  if (!av) { if (manual) toast(`You're on the latest version (${esc(S.boot.version)}).`); return; }
+  if (!manual && sessionStorage.getItem("skipUpdate") === av.version) return;
+  $("updTitle").textContent = `StockPro ${av.version} is available`;
+  $("updText").textContent = `You have ${S.boot.version}. The download is ${(av.size / 1048576).toFixed(1)} MB.`;
+  $("updNotes").textContent = av.notes || ""; $("updStatus").textContent = ""; $("updNow").disabled = false;
+  S.update = av; show("updModal");
+}
+async function applyUpdate() {
+  $("updNow").disabled = true;
+  try { await API().ApplyUpdate(); } catch (e) { $("updNow").disabled = false; $("updStatus").textContent = ""; fail(e); }
+}
+
 // ---------- tour (8 steps, top to bottom) ----------
 const TOUR = [
   ["Top bar", "Market session clock, Nifty 50 regime, alerts, your journal and settings."],
@@ -362,6 +377,9 @@ function tourEnd() { hide("tour"); API().SaveSettings({ tour_done: true }); S.bo
 // ---------- wiring ----------
 function wire() {
   $("lgBtn").onclick = doLogin; $("lgEmail").onkeydown = e => e.key === "Enter" && doLogin();
+  $("updNow").onclick = applyUpdate;
+  $("updLater").onclick = () => { if (S.update) sessionStorage.setItem("skipUpdate", S.update.version); hide("updModal"); };
+  $("sUpdate").onclick = () => API().CheckUpdate().then(av => { hide("setModal"); offerUpdate(av, true); }).catch(fail);
   $("planBtn").onclick = openPro; $("gearBtn").onclick = openSettings; $("rescanBtn").onclick = () => { if (API().StartScan()) toast("Rescanning the market…"); };
   $("alertBtn").onclick = () => { S.alerts = !S.alerts; $("alertBtn").textContent = S.alerts ? "Alerts: ON" : "Alerts: OFF"; $("alertBtn").classList.toggle("on", S.alerts); if (S.alerts) chime(); };
   $("journalBtn").onclick = openJournal;
@@ -445,6 +463,8 @@ function events() {
   on("report:saved", p => toast(`End-of-day report saved: ${esc(p)}`));
   on("account", ent => applyPlan(ent));
   on("app:quit-request", () => show("quitModal"));
+  on("update", av => offerUpdate(av, false));
+  on("update:status", m => { $("updStatus").textContent = m; });
 }
 
 window.addEventListener("DOMContentLoaded", () => {

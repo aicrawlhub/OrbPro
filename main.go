@@ -10,6 +10,8 @@ import (
 	"embed"
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
 	"sync"
 
 	"github.com/wailsapp/wails/v2"
@@ -29,6 +31,7 @@ import (
 	"github.com/Artificial-Unintellegence/OrbPro/internal/market"
 	"github.com/Artificial-Unintellegence/OrbPro/internal/market/demo"
 	"github.com/Artificial-Unintellegence/OrbPro/internal/market/yahoo"
+	"github.com/Artificial-Unintellegence/OrbPro/internal/update"
 )
 
 //go:embed all:frontend/dist
@@ -97,7 +100,14 @@ func main() {
 	}
 	data, name := dataSource()
 	host := &wailsHost{}
-	a := app.New(app.Deps{Dir: dir, Data: data, DataName: name, Clock: clk, Account: acct, Alerts: alerts.New(), Host: host})
+	exe, _ := os.Executable()
+	updDir := filepath.Join(dir, "updates")
+	update.Cleanup(exe, updDir)
+	upd := &update.Updater{URL: buildinfo.UpdateURL, PublicKey: buildinfo.UpdatePublicKey, Current: buildinfo.Version,
+		Platform: update.Platform(runtime.GOOS, runtime.GOARCH), Dir: updDir}
+	install := func(p string) error { return update.Install(p, runtime.GOOS, exe, update.ExecRunner{}) }
+	a := app.New(app.Deps{Dir: dir, Data: data, DataName: name, Clock: clk, Account: acct, Alerts: alerts.New(), Host: host,
+		Updater: upd, Install: install})
 
 	err = wails.Run(&options.App{
 		Title:            "STOCK PRO By Artificial-Unintellegence",

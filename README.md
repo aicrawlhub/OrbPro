@@ -47,6 +47,7 @@ To try PRO locally, run `go run ./cmd/licensetool keygen`, then build with that 
 | `internal/fees`, `sizing`, `montecarlo` | Indian charges, position sizing, scale-out, trailing stop, simulations |
 | `internal/journal`, `alerts`, `report`, `config` | Paper trades, desktop/ntfy/Telegram alerts, EOD report, settings |
 | `internal/licence`, `account`, `telemetry` | Signed licence and pricing files, sign-in, opt-in telemetry |
+| `internal/update` | Self-updater: signed manifest, checksum-verified download, per-OS install |
 | `cmd/stockpro-scan` | Headless scanner CLI |
 | `cmd/licensetool` | Publisher tool for signing licences and the pricing file |
 | `build/` | Icons, Windows NSIS installer, `.dmg` and `.deb` packaging scripts |
@@ -59,5 +60,6 @@ The design keeps the backend as small as possible. Everything runs on the deskto
 1. **A signed `pricing.json`** in a storage bucket, with ₹99 + GST, the checkout URL and the PRO feature list. Changing the price means uploading a newly signed file.
 2. **A tiny activation endpoint** (`/v1/activate`, `/v1/refresh`). It turns a paid subscription into a signed licence. It is optional, since licence keys can also be pasted by hand.
 3. **A telemetry endpoint**. It is optional, and the app only sends to it after the user opts in.
+4. **A signed `update.json`** that CI publishes with each release. The app checks it every 30 minutes and offers a one-click update (`internal/update`).
 
 Licences are verified offline with Ed25519 and keep working for 72 hours past expiry when the app is offline. Until these URLs are set as CI variables, the app runs on the Free plan with the built-in pricing.

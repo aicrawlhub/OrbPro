@@ -38,6 +38,15 @@ It needs the private signing key as a Worker secret, plus the gateway webhook to
 - [ ] **macOS:** an Apple Developer account (US$99/year), a Developer ID Application certificate, and an app-specific password for notarisation. These go in the secrets `APPLE_CERT_P12_BASE64`, `APPLE_CERT_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD`. Without them, testers must right-click the app and choose Open.
 - [ ] **Windows:** a code-signing certificate (OV or EV), or Azure Trusted Signing. Without one, SmartScreen warns on first run. The signing step is not wired in yet because it depends on which option is chosen.
 
+## 5b. Self-update (built; switched off until these exist)
+
+The app checks a signed `update.json` every 30 minutes and offers **Update now**. It downloads the installer for the user's OS, checks its SHA-256, then installs. On Windows it runs the setup wizard, on Mac it swaps the app in place and reopens it, and on Linux it opens the .deb in Software Install. CI writes and signs `update.json` for every release.
+
+- [ ] Run `go run ./cmd/licensetool keygen` a second time, for an **update** key pair. It is separate from the licence key, so CI never holds the key that makes PRO licences. Add the private key as the GitHub secret `UPDATE_SIGNING_KEY` and the public key as the variable `UPDATE_PUBLIC_KEY`.
+- [ ] **Public download location.** The OrbPro repo is private, so users' apps cannot download from its Releases. Choose one:
+  - Make the repo public. Then set `UPDATE_URL` to `https://github.com/Artificial-Unintellegence/OrbPro/releases/latest/download/update.json` and nothing else is needed.
+  - Or create a separate public repo just for releases, or use the R2 bucket. Set `UPDATE_ASSET_BASE` to where the installers are copied, and `UPDATE_URL` to where `update.json` is copied. Copying them there needs a token or bucket credentials as a CI secret.
+
 ## 6. Market data feed
 
 The prototype used Yahoo Finance's unofficial endpoints, and so does this build, for prices and charts. There is no agreement or SLA, and Yahoo can rate-limit or change these endpoints at any time.

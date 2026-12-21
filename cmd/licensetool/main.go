@@ -5,23 +5,28 @@
 //	licensetool licence -email a@b.in -days 31 [-device ID] [-plan PRO]
 //	licensetool pricing -version 2 -price 99 -gst 18 -checkout https://...
 //	licensetool verify  -file licence.txt      # checks a licence or pricing file
+//	licensetool update  -version 0.1.7 -base https://host/dir/ build/bin/*  # signed update.json
 //
 // The private key is read from STOCKPRO_SIGNING_KEY; the public key for verify
-// from STOCKPRO_PUBLIC_KEY.
+// from STOCKPRO_PUBLIC_KEY. The update manifest is signed with a separate key,
+// UPDATE_SIGNING_KEY (make one with keygen), so CI never holds the licence key.
 package main
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/Artificial-Unintellegence/OrbPro/internal/licence"
+	"github.com/Artificial-Unintellegence/OrbPro/internal/update"
 )
 
 func main() {
@@ -33,7 +38,7 @@ func main() {
 
 func run(args []string, env func(string) string, now func() time.Time, out io.Writer) error {
 	if len(args) == 0 {
-		return errors.New("usage: licensetool keygen | licence | pricing | verify")
+		return errors.New("usage: licensetool keygen | licence | pricing | verify | update")
 	}
 	switch args[0] {
 	case "keygen":
@@ -100,6 +105,59 @@ func run(args []string, env func(string) string, now func() time.Time, out io.Wr
 		}
 		fmt.Fprintf(out, "valid signature: %v\n", v)
 		return nil
+	case "update":
+		fs := flag.NewFlagSet("update", flag.ContinueOnError)
+		ver := fs.String("version", "", "version being published")
+		base := fs.String("base", "", "URL prefix the installers are downloaded from")
+		notes := fs.String("notes", "", "release notes shown in the app")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *ver == "" || !strings.HasPrefix(*base, "https://") || fs.NArg() == 0 {
+			return errors.New("need -version, an https -base and installer files")
+		}
+		m := update.Manifest{Version: *ver, PublishedAt: now().UTC(), Notes: *notes, Assets: map[string]update.Asset{}}
+		for _, f := range fs.Args() {
+			key := assetPlatform(filepath.Base(f))
+			if key == "" {
+				continue
+			}
+			b, err := os.ReadFile(f)
+			if err != nil {
+				return err
+			}
+			sum := sha256.Sum256(b)
+			m.Assets[key] = update.Asset{URL: strings.TrimSuffix(*base, "/") + "/" + filepath.Base(f),
+				SHA256: hex.EncodeToString(sum[:]), Size: int64(len(b))}
+		}
+		if len(m.Assets) == 0 {
+			return errors.New("no recognised installers among the files")
+		}
+		s, err := licence.Sign(m, env("UPDATE_SIGNING_KEY"))
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(out, s)
+		return nil
 	}
 	return fmt.Errorf("unknown command %q", args[0])
+}
+
+// assetPlatform maps an installer file name from CI to its manifest key.
+func assetPlatform(name string) string {
+	switch {
+	case strings.HasSuffix(name, "-windows-amd64-setup.exe"):
+		return "windows-amd64"
+	case strings.HasSuffix(name, "-windows-386-setup.exe"):
+		return "windows-386"
+	case strings.HasSuffix(name, "-windows-arm64-setup.exe"):
+		return "windows-arm64"
+	case strings.HasSuffix(name, ".dmg"):
+		return "darwin-universal"
+	case strings.HasSuffix(name, "_amd64.deb"):
+		return "linux-amd64"
+	case strings.HasSuffix(name, "_arm64.deb"):
+		return "linux-arm64"
+	}
+	return ""
 }

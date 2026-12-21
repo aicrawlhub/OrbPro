@@ -9,6 +9,11 @@
 #   PRICING_URL         https URL of the signed pricing.json in the bucket
 #   API_BASE            https URL of the small activation endpoint
 #   TELEMETRY_URL       https URL that accepts telemetry batches
+#   UPDATE_URL          https URL of the signed update.json the app checks for new versions
+#   UPDATE_PUBLIC_KEY   Ed25519 public key (base64) that verifies update.json
+#   UPDATE_ASSET_BASE   optional public URL prefix installers are downloaded from
+#                       (default: this repo's release download URL, which only works for a public repo)
+# Optional secret for self-update: UPDATE_SIGNING_KEY (private key matching UPDATE_PUBLIC_KEY).
 # Optional secrets for signed macOS builds:
 #   APPLE_CERT_P12_BASE64, APPLE_CERT_PASSWORD, APPLE_SIGNING_IDENTITY,
 #   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD
@@ -60,7 +65,7 @@ jobs:
         run: |
           v="0.1.${GITHUB_RUN_NUMBER}"
           echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "ldflags=-X $BI.Version=$v -X $BI.LicencePublicKey=${{ vars.LICENCE_PUBLIC_KEY }} -X $BI.PricingURL=${{ vars.PRICING_URL }} -X $BI.APIBase=${{ vars.API_BASE }} -X $BI.TelemetryURL=${{ vars.TELEMETRY_URL }}" >> "$GITHUB_OUTPUT"
+          echo "ldflags=-X $BI.Version=$v -X $BI.LicencePublicKey=${{ vars.LICENCE_PUBLIC_KEY }} -X $BI.PricingURL=${{ vars.PRICING_URL }} -X $BI.APIBase=${{ vars.API_BASE }} -X $BI.TelemetryURL=${{ vars.TELEMETRY_URL }} -X $BI.UpdateURL=${{ vars.UPDATE_URL }} -X $BI.UpdatePublicKey=${{ vars.UPDATE_PUBLIC_KEY }}" >> "$GITHUB_OUTPUT"
 
   # Draft-free prerelease that the platform jobs attach their installers to.
   release:
@@ -203,6 +208,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: v${{ needs.version.outputs.version }}
+      HAS_UPDATE_KEY: ${{ secrets.UPDATE_SIGNING_KEY != '' }}
     steps:
       - name: Publish
         run: |
@@ -220,3 +226,21 @@ jobs:
           gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
             -q 'sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
           while read -r t; do gh release delete "$t" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag; done
+      # Self-update: sign update.json (installer URLs + SHA-256) and attach it to the release.
+      - uses: actions/checkout@v5
+        if: env.HAS_UPDATE_KEY == 'true'
+      - uses: actions/setup-go@v6
+        if: env.HAS_UPDATE_KEY == 'true'
+        with:
+          go-version-file: go.mod
+      - name: Signed update manifest
+        if: env.HAS_UPDATE_KEY == 'true'
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          BASE: ${{ vars.UPDATE_ASSET_BASE }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D dl
+          base="${BASE:-https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG}"
+          go run ./cmd/licensetool update -version "${{ needs.version.outputs.version }}" -base "$base" \
+            -notes "Built from ${GITHUB_SHA::7} on main." dl/* > update.json
+          gh release upload "$TAG" update.json --clobber -R "$GITHUB_REPOSITORY"

@@ -28,6 +28,7 @@ import (
 	"github.com/Artificial-Unintellegence/OrbPro/internal/scanner"
 	"github.com/Artificial-Unintellegence/OrbPro/internal/sizing"
 	"github.com/Artificial-Unintellegence/OrbPro/internal/telemetry"
+	"github.com/Artificial-Unintellegence/OrbPro/internal/update"
 )
 
 // Disclaimer is the SEBI non-advisory notice shown in the app and reports.
@@ -57,6 +58,11 @@ type Deps struct {
 	Alerts   *alerts.Dispatcher
 	Host     Host
 	DataName string // "yahoo" or "demo", shown in the UI
+
+	// Updater checks for new versions; nil disables self-update.
+	Updater *update.Updater
+	// Install hands a downloaded installer to the OS (update.Install in main).
+	Install func(path string) error
 }
 
 // App is the bound API.
@@ -75,6 +81,9 @@ type App struct {
 	quitOK   bool
 	eodRun   string
 	signedIn bool
+
+	update   *update.Available
+	updating bool
 
 	teleMu       sync.Mutex
 	tickEvery    time.Duration // live quote polling (spec: 3 seconds)
@@ -453,6 +462,9 @@ func (a *App) housekeeping(ctx context.Context) {
 		_, _ = a.tele.Flush(c)
 		a.teleMu.Unlock()
 		a.d.Host.Emit("account", a.ent())
+		if av, err := a.CheckUpdate(); err == nil && av != nil {
+			a.d.Host.Emit("update", av)
+		}
 	}
 	run()
 	t := time.NewTicker(a.housekeepDur)
@@ -742,4 +754,55 @@ func (a *App) OpenReport(path string) {
 	if strings.HasPrefix(filepath.Clean(path), filepath.Join(a.d.Dir, "reports")+string(filepath.Separator)) {
 		a.d.Host.OpenURL("file://" + filepath.ToSlash(path))
 	}
+}
+
+// CheckUpdate asks the update server for a newer version. It returns nil when
+// this version is current or self-update is not configured in this build.
+func (a *App) CheckUpdate() (*update.Available, error) {
+	if a.d.Updater == nil {
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 20*time.Second)
+	defer cancel()
+	av, err := a.d.Updater.Check(ctx)
+	if errors.Is(err, update.ErrNotConfigured) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	a.mu.Lock()
+	a.update = av
+	a.mu.Unlock()
+	return av, nil
+}
+
+// ApplyUpdate downloads the offered update, verifies it, starts the installer
+// and quits StockPro. Progress is sent as "update:status" events.
+func (a *App) ApplyUpdate() error {
+	a.mu.Lock()
+	av, busy := a.update, a.updating
+	if av == nil || busy || a.d.Updater == nil || a.d.Install == nil {
+		a.mu.Unlock()
+		if busy {
+			return errors.New("an update is already in progress")
+		}
+		return errors.New("no update available")
+	}
+	a.updating = true
+	a.mu.Unlock()
+	defer func() { a.mu.Lock(); a.updating = false; a.mu.Unlock() }()
+
+	a.d.Host.Emit("update:status", "Downloading StockPro "+av.Version+"…")
+	path, err := a.d.Updater.Download(a.ctx, av)
+	if err != nil {
+		return err
+	}
+	a.d.Host.Emit("update:status", "Installing…")
+	if err := a.d.Install(path); err != nil {
+		return err
+	}
+	a.track("update_applied", nil)
+	a.ConfirmQuit()
+	return nil
 }
