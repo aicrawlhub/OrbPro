@@ -61,6 +61,7 @@ Yahoo's top-movers screener and company-summary endpoints (market cap, ROE, P/E,
 - [ ] Have a lawyer review the SEBI non-advisory disclaimer (the text is in `internal/app/app.go`, `Disclaimer`) and the website copy.
 - [ ] Terms of service, a privacy policy (we collect an email and optional telemetry) and a refund policy. Indian gateways require these before going live.
 - [ ] The `orbpro.in` domain and website, with the same disclaimer as the app.
+- [ ] For the landing page in `website/`: the domain (`www.orbpro.in`) and a Cloudflare Pages project connected to this repo, with output directory `website`. Steps are in `website/README.md`.
 - [ ] A support email for the Linux package's maintainer field. It currently says `support@orbpro.in`, which is a placeholder.
 
 ## 8. Decisions

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StockPro: NSE Opening Range Breakout scanner for your desktop</title>
+  <meta name="description" content="StockPro scans NSE stocks for 15-minute Opening Range Breakouts, picks a top setup, sizes the position with Indian charges and keeps a paper journal. Desktop app for Mac, Windows and Linux.">
+  <meta name="theme-color" content="#050810">
+  <meta name="color-scheme" content="dark light">
+  <meta property="og:title" content="StockPro: NSE ORB scanner">
+  <meta property="og:description" content="Opening Range Breakout scanner, position sizer and paper journal for NSE intraday traders. Mac, Windows, Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/logo.png">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Main">
+      <a class="brand" href="#top">
+        <img src="assets/logo.png" alt="" width="32" height="32">
+        <span>StockPro</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#download">Download</a></li>
+        <li><a href="#disclaimer">Disclaimer</a></li>
+      </ul>
+      <a class="btn btn-sm btn-primary" href="#download">Get the app</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">NSE intraday · Opening Range Breakout</p>
+          <h1>Find the morning's cleanest breakouts <span class="grad">before you second-guess them.</span></h1>
+          <p class="lead">StockPro watches liquid NSE stocks for 15-minute Opening Range Breakouts, ranks them, and hands you one top pick with an entry, stop and a position size that already counts Indian charges. Practise it all in a paper journal first.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#download">Download free</a>
+            <a class="btn btn-ghost" href="#pricing">See Free vs PRO</a>
+          </div>
+          <p class="fine">Desktop app for macOS, Windows and Linux. Educational and paper-trading tool. No broker orders are placed.</p>
+        </div>
+
+        <!-- Illustrative mock of the scanner, not live data -->
+        <figure class="mock" aria-label="Illustration of the StockPro scanner window">
+          <div class="mock-bar"><span></span><span></span><span></span><b>StockPro · ORB scanner</b></div>
+          <div class="mock-pick">
+            <div>
+              <small>Top Conviction</small>
+              <strong>SAMPLE-A</strong>
+            </div>
+            <div class="mock-tag up">Long breakout</div>
+          </div>
+          <table class="mock-table">
+            <thead><tr><th scope="col">Symbol</th><th scope="col">ORB high</th><th scope="col">Signal</th><th scope="col" class="r">Score</th></tr></thead>
+            <tbody>
+              <tr><td>SAMPLE-A</td><td>1,248.0</td><td class="up">▲ Break</td><td class="r">92</td></tr>
+              <tr><td>SAMPLE-B</td><td>612.5</td><td class="up">▲ Break</td><td class="r">81</td></tr>
+              <tr><td>SAMPLE-C</td><td>3,410.0</td><td class="muted">Inside</td><td class="r">64</td></tr>
+              <tr><td>SAMPLE-D</td><td>154.2</td><td class="dn">▼ Break</td><td class="r">58</td></tr>
+            </tbody>
+          </table>
+          <figcaption>Illustration only. Symbols and numbers are made up.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features" aria-labelledby="features-h">
+      <div class="wrap">
+        <h2 id="features-h">Everything the morning session needs, in one window</h2>
+        <p class="section-lead">Built for traders who use the opening range as their plan, not as a guess.</p>
+        <ul class="features">
+          <li class="feature">
+            <span class="ico" aria-hidden="true">◎</span>
+            <h3>ORB scanner</h3>
+            <p>Marks the 15-minute opening range on liquid NSE stocks and flags breakouts and breakdowns as they happen, with live ticks every few seconds.</p>
+          </li>
+          <li class="feature">
+            <span class="ico" aria-hidden="true">★</span>
+            <h3>Top Conviction pick</h3>
+            <p>Scores every setup on range quality, volume and the Nifty regime, then surfaces the single strongest one so you are not chasing ten charts.</p>
+          </li>
+          <li class="feature">
+            <span class="ico" aria-hidden="true">🔔</span>
+            <h3>Alerts that reach you</h3>
+            <p>Desktop notifications, Telegram and ntfy push alerts when a breakout triggers, so you can step away from the screen.</p>
+          </li>
+          <li class="feature">
+            <span class="ico" aria-hidden="true">₹</span>
+            <h3>Position sizer with Indian charges</h3>
+            <p>Size by rupee risk. Brokerage, STT, exchange fees, SEBI fees, stamp duty and GST are worked out for your broker before you click.</p>
+          </li>
+          <li class="feature">
+            <span class="ico" aria-hidden="true">✎</span>
+            <h3>Paper journal</h3>
+            <p>Log paper trades with entry, stop and exit, and see net P&amp;L after charges. Build a track record before risking money.</p>
+          </li>
+          <li class="feature">
+            <span class="ico" aria-hidden="true">∿</span>
+            <h3>Monte Carlo risk check</h3>
+            <p>Simulate thousands of runs of your win rate and reward-to-risk to see drawdowns and risk of ruin. <span class="pro">PRO</span></p>
+          </li>
+          <li class="feature">
+            <span class="ico" aria-hidden="true">⇅</span>
+            <h3>Swing, Gap &amp; MTF tabs</h3>
+            <p>A swing scanner for multi-day setups, plus a Gap and multi-timeframe radar with CSV export. <span class="pro">PRO</span> for Gap &amp; MTF.</p>
+          </li>
+          <li class="feature">
+            <span class="ico" aria-hidden="true">▤</span>
+            <h3>End-of-day report</h3>
+            <p>A clean summary of the day's signals and your journal, ready to review after the close.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="section alt" id="pricing" aria-labelledby="pricing-h">
+      <div class="wrap">
+        <h2 id="pricing-h">Start free. Upgrade when it earns its keep.</h2>
+        <p class="section-lead">One app. Sign in with your email to use the Free plan; PRO unlocks the advanced tools.</p>
+
+        <div class="plans">
+          <article class="plan">
+            <h3>Free</h3>
+            <p class="price"><span>₹0</span></p>
+            <ul class="ticks">
+              <li>ORB scanner and Top Conviction pick</li>
+              <li>Desktop, Telegram and ntfy alerts</li>
+              <li>Position sizer with Indian charges</li>
+              <li>Chart, paper journal and EOD report</li>
+              <li>Swing scanner tab</li>
+            </ul>
+            <a class="btn btn-ghost wide" href="#download">Download free</a>
+          </article>
+
+          <article class="plan plan-pro">
+            <p class="badge">Most useful</p>
+            <h3>PRO</h3>
+            <!-- Price is driven by the signed pricing.json in the bucket; keep this in sync. -->
+            <p class="price"><span>₹99</span>/month <small>+ 18% GST</small></p>
+            <ul class="ticks">
+              <li>Everything in Free</li>
+              <li>Custom watchlist and symbol search</li>
+              <li>Gap &amp; MTF radar with CSV export</li>
+              <li>Scale-out profit projection</li>
+              <li>Monte Carlo verdict with risk of ruin</li>
+            </ul>
+            <a class="btn btn-primary wide" href="#download">Get the app, upgrade inside</a>
+          </article>
+        </div>
+        <p class="fine center">Prices are introductory and may change. Subscriptions are billed monthly and can be cancelled any time.</p>
+
+        <div class="table-scroll">
+          <table class="compare">
+            <caption>Free vs PRO, feature by feature</caption>
+            <thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">PRO</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">ORB scanner &amp; Top Conviction pick</th><td>✓</td><td>✓</td></tr>
+              <tr><th scope="row">Alerts (desktop, Telegram, ntfy)</th><td>✓</td><td>✓</td></tr>
+              <tr><th scope="row">Position sizer with Indian charges</th><td>✓</td><td>✓</td></tr>
+              <tr><th scope="row">Paper journal &amp; EOD report</th><td>✓</td><td>✓</td></tr>
+              <tr><th scope="row">Swing scanner</th><td>✓</td><td>✓</td></tr>
+              <tr><th scope="row">Custom watchlist &amp; search</th><td><span class="sr-only">No</span><span aria-hidden="true">—</span></td><td>✓</td></tr>
+              <tr><th scope="row">Gap &amp; MTF radar + CSV</th><td><span class="sr-only">No</span><span aria-hidden="true">—</span></td><td>✓</td></tr>
+              <tr><th scope="row">Scale-out projection</th><td><span class="sr-only">No</span><span aria-hidden="true">—</span></td><td>✓</td></tr>
+              <tr><th scope="row">Monte Carlo verdict &amp; risk of ruin</th><td><span class="sr-only">No</span><span aria-hidden="true">—</span></td><td>✓</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download -->
+    <section class="section" id="download" aria-labelledby="download-h">
+      <div class="wrap">
+        <h2 id="download-h">Download StockPro</h2>
+        <p class="section-lead">Free to install. Sign in with any email to start on the Free plan.</p>
+        <!-- TODO: replace the GitHub Releases links with the public download URL
+             (e.g. https://download.orbpro.in/...) once it exists. The OrbPro repo
+             is private, so these links only work for people with repo access. -->
+        <div class="downloads">
+          <a class="dl" href="https://github.com/Artificial-Unintellegence/OrbPro/releases/latest">
+            <strong>macOS</strong><span>.dmg · Apple silicon &amp; Intel</span>
+          </a>
+          <a class="dl" href="https://github.com/Artificial-Unintellegence/OrbPro/releases/latest">
+            <strong>Windows</strong><span>Setup .exe · 64-bit &amp; 32-bit</span>
+          </a>
+          <a class="dl" href="https://github.com/Artificial-Unintellegence/OrbPro/releases/latest">
+            <strong>Linux</strong><span>.deb · Ubuntu / Debian</span>
+          </a>
+        </div>
+        <details class="install">
+          <summary>First launch: installers aren't code-signed yet</summary>
+          <ul>
+            <li><b>Mac:</b> open the .dmg, drag StockPro to Applications, then right-click the app and choose <i>Open</i> the first time.</li>
+            <li><b>Windows:</b> run the setup. If SmartScreen appears, choose <i>More info → Run anyway</i>.</li>
+            <li><b>Linux:</b> <code>sudo apt install ./StockPro*.deb</code></li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <!-- Disclaimer -->
+    <section class="section alt" id="disclaimer" aria-labelledby="disclaimer-h">
+      <div class="wrap narrow">
+        <h2 id="disclaimer-h">Important: please read</h2>
+        <div class="disclaimer">
+          <p><strong>StockPro is analytical, charting and market-scanning software only. It is an educational and paper-trading tool.</strong></p>
+          <ul>
+            <li>Artificial-Unintellegence is <strong>not a SEBI-registered Investment Adviser or Research Analyst</strong>. Nothing in StockPro or on this website is investment advice or a recommendation to buy or sell any security.</li>
+            <li>StockPro <strong>does not place live orders</strong> and does not connect to your broker for execution. Any trade you take is your own decision, placed by you with your broker.</li>
+            <li>Intraday and leveraged trading carries a high risk of loss. Signals, back-tests and simulations are based on past or delayed data and may be wrong.</li>
+            <li>Make your own decisions or consult a SEBI-registered adviser.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p>© <span id="y">2026</span> Artificial-Unintellegence · StockPro</p>
+      <!-- TODO: link Terms, Privacy and Refund policy pages once written (required by Indian payment gateways). -->
+      <p class="muted">Terms · Privacy · Refunds: coming soon</p>
+    </div>
+  </footer>
+  <script>document.getElementById('y').textContent = new Date().getFullYear();</script>
+</body>
+</html>
