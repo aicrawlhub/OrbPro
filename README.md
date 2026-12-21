@@ -8,6 +8,8 @@ StockPro is analytical software only. Artificial-Unintellegence is not a SEBI-re
 
 ## Run it locally
 
+Step-by-step instructions for macOS, Windows and Linux are in [RUNNING_LOCALLY.md](RUNNING_LOCALLY.md). The helper scripts are `scripts/stockpro.sh` (macOS/Linux) and `scripts/stockpro.ps1` or `scripts\stockpro.cmd` (Windows).
+
 You need Go 1.24 or later and the Wails CLI:
 
 ```bash
