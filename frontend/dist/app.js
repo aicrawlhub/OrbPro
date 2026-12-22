@@ -376,7 +376,9 @@ function tourEnd() { hide("tour"); API().SaveSettings({ tour_done: true }); S.bo
 
 // ---------- wiring ----------
 function wire() {
-  $("lgBtn").onclick = doLogin; $("lgEmail").onkeydown = e => e.key === "Enter" && doLogin();
+  $("lgBtn").onclick = doLogin; // Block body on purpose: an on* handler that returns false cancels the event,
+  // so `e => e.key === "Enter" && doLogin()` swallowed every other key (no typing).
+  $("lgEmail").onkeydown = e => { if (e.key === "Enter") doLogin(); };
   $("updNow").onclick = applyUpdate;
   $("updLater").onclick = () => { if (S.update) sessionStorage.setItem("skipUpdate", S.update.version); hide("updModal"); };
   $("sUpdate").onclick = () => API().CheckUpdate().then(av => { hide("setModal"); offerUpdate(av, true); }).catch(fail);
