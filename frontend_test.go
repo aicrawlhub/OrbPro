@@ -55,3 +55,54 @@ func TestExprKeyHandlerPattern(t *testing.T) {
 		}
 	}
 }
+
+// Audit of everything else that could stop typing in the login email field:
+// attributes on the input, CSS that blocks input or turns it into a window
+// drag region, and global key listeners that cancel keys.
+func TestLoginEmailInputEditable(t *testing.T) {
+	read := func(p string) string {
+		b, err := assets.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	html, css, js := read("frontend/dist/index.html"), read("frontend/dist/style.css"), read("frontend/dist/app.js")
+
+	tag := regexp.MustCompile(`<input id="lgEmail"[^>]*>`).FindString(html)
+	if tag == "" {
+		t.Fatal("login email input not found")
+	}
+	for _, attr := range []string{"readonly", "disabled", "maxlength", "pattern", "inert"} {
+		if strings.Contains(tag, attr) {
+			t.Errorf("login email input has %q: %s", attr, tag)
+		}
+	}
+	if strings.Contains(html, "inert") || strings.Contains(html, "--wails-draggable") {
+		t.Error("index.html must not mark containers inert or draggable")
+	}
+	for _, bad := range []string{"user-select:none", "user-select: none", "app-region", "--wails-draggable"} {
+		if strings.Contains(css, bad) {
+			t.Errorf("style.css contains %q, which can block typing in inputs", bad)
+		}
+	}
+	// pointer-events:none is allowed only on non-interactive layers.
+	for _, line := range strings.Split(css, "\n") {
+		if strings.Contains(line, "pointer-events:none") && !strings.HasPrefix(line, "#ohlcTip") && !strings.HasPrefix(line, ".tour{") {
+			t.Errorf("unexpected pointer-events:none: %s", line)
+		}
+	}
+	// Every preventDefault must be tied to a specific key.
+	for i, line := range strings.Split(js, "\n") {
+		if strings.Contains(line, "preventDefault") && !strings.Contains(line, "e.key ===") {
+			t.Errorf("app.js:%d: preventDefault not tied to a specific key: %s", i+1, strings.TrimSpace(line))
+		}
+	}
+	// The global keydown listener only reacts to Escape.
+	if !strings.Contains(js, "document.addEventListener(\"keydown\", e => {\n    if (e.key !== \"Escape\") return;") {
+		t.Error("global keydown listener must return early for every key except Escape")
+	}
+	if strings.Count(js, `addEventListener("keydown"`) != 1 || strings.Contains(js, `addEventListener("keypress"`) || strings.Contains(js, `addEventListener("beforeinput"`) {
+		t.Error("unexpected extra global key listener")
+	}
+}
