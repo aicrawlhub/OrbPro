@@ -126,6 +126,9 @@ jobs:
     permissions:
       contents: write
     runs-on: macos-latest
+    # macOS runners are often short on capacity. Publishing does not wait for
+    # this job to succeed (see publish), and a stuck build is cut off here.
+    timeout-minutes: 45
     env:
       HAS_NOTARY: ${{ secrets.APPLE_ID != '' }}
     steps:
@@ -199,9 +202,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "v${{ needs.version.outputs.version }}" build/bin/*.deb --clobber -R "$GITHUB_REPOSITORY"
 
-  # Once every installer is attached: mark the release as latest and keep only the newest 5.
+  # Once the installers are attached: mark the release as latest and keep only the newest 5.
+  # Runs when tests, Windows and Linux passed, even if macOS failed or never got a
+  # runner; the release then has no .dmg and its notes say so.
   publish:
-    needs: [version, windows, macos, linux]
+    needs: [test, version, windows, macos, linux]
+    if: ${{ always() && needs.test.result == 'success' && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -211,13 +217,19 @@ jobs:
       HAS_UPDATE_KEY: ${{ secrets.UPDATE_SIGNING_KEY != '' }}
     steps:
       - name: Publish
+        env:
+          MACOS_RESULT: ${{ needs.macos.result }}
         run: |
+          mac="macOS: StockPro-*-macos-universal.dmg (Apple silicon and Intel)"
+          if [ "$MACOS_RESULT" != "success" ]; then
+            mac="macOS: not in this release (the macOS build did not finish: $MACOS_RESULT). Use an earlier release or the next one."
+          fi
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease=false --latest \
             --title "StockPro ${{ needs.version.outputs.version }}" \
             --notes "Built from ${GITHUB_SHA::7} on main.
 
           Windows: StockPro-*-windows-amd64-setup.exe (64-bit) or -386-setup.exe (32-bit)
-          macOS: StockPro-*-macos-universal.dmg (Apple silicon and Intel)
+          $mac
           Ubuntu/Debian: stockpro_*_amd64.deb, install with: sudo apt install ./stockpro_*_amd64.deb
 
           Test builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper will warn on first open."
