@@ -125,7 +125,7 @@ jobs:
     needs: [test, version, release]
     permissions:
       contents: write
-    runs-on: macos-latest
+    runs-on: macos-15
     # macOS runners are often short on capacity. Publishing does not wait for
     # this job to succeed (see publish), and a stuck build is cut off here.
     timeout-minutes: 45
