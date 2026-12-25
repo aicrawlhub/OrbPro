@@ -194,7 +194,7 @@ func TestFreePlanGating(t *testing.T) {
 	e.scan(t)
 	a := e.a
 	snap := a.Snapshot()
-	if len(snap.Setups) == 0 || snap.Entitlement.Plan != "FREE" || snap.LastScan == "" || snap.TopStats != nil {
+	if len(snap.Setups) == 0 || snap.Entitlement.Plan != "FREE" || snap.LastScan == "" || snap.TopStats != nil || snap.TopPick != nil || !snap.TopLocked {
 		t.Fatalf("%+v", snap)
 	}
 	for _, s := range snap.Setups {
@@ -221,6 +221,13 @@ func TestFreePlanGating(t *testing.T) {
 	if !strings.HasPrefix(a.WatchlistCSV(), "Date,Symbol") || len(a.Swing()) < 0 {
 		t.Fatal("free exports")
 	}
+	rp, err := a.SaveReport()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(rp); len(b) == 0 || strings.Contains(string(b), "Top pick:") {
+		t.Fatal("Free report must not include the top pick")
+	}
 }
 
 func TestProPlan(t *testing.T) {
@@ -231,6 +238,9 @@ func TestProPlan(t *testing.T) {
 		t.Fatal("no progress events")
 	}
 	snap := a.Snapshot()
+	if snap.TopPick == nil || snap.TopLocked {
+		t.Fatalf("PRO top pick withheld: %+v", snap)
+	}
 	if snap.TopPick.Ticker != "" && (snap.TopStats == nil || snap.TopStats.RVOL == 0) {
 		t.Fatalf("PRO top pick stats missing: %+v %+v", snap.TopPick, snap.TopStats)
 	}

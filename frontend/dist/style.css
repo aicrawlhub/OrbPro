@@ -130,5 +130,14 @@ select option{background:#000;color:#fff}
 /* Order row: broker, product, Qty label and input on one line, same height, centred */
 .order-row{flex-wrap:nowrap;align-items:center;gap:8px}
 .order-row select,.order-row .qty{height:30px;box-sizing:border-box;margin:0}
-.order-row .qty-lbl{display:inline-flex;align-items:center;height:30px;margin:0 -2px 0 4px}
+.order-row .qty-lbl{display:inline-flex;align-items:center;height:30px;flex-direction:row;line-height:1;margin:0 -2px 0 4px}
 .order-row #fees{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* #1 Top Mover is PRO: on Free the whole card is a locked teaser with no real data */
+.top-pick:not(.locked) .tp-lock{display:none}
+.top-pick.locked>:not(.tp-lock){display:none}
+.top-pick.locked{background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(56,189,248,.06));border-color:rgba(251,191,36,.45)}
+.tp-lock{flex:1 1 100%;position:relative;min-height:48px;overflow:hidden}
+.tp-blur{filter:blur(5px);opacity:.4;font-weight:700;white-space:nowrap;line-height:48px}
+.tp-lock-msg{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.tp-lock-msg b{font-size:13px}.tp-lock-desc{font-size:11.5px;color:var(--text);opacity:.85}

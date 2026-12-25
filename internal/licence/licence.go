@@ -153,6 +153,7 @@ const (
 	FeatureMonteCarlo Feature = "monte_carlo"    // Monte Carlo edge verdict and risk of ruin
 	FeatureIndicators Feature = "indicators"     // indicator strip in the stock detail panel
 	FeatureBreakout   Feature = "breakout_badge" // live breakout proximity badge in the top bar
+	FeatureTopPick    Feature = "top_pick"       // #1 Top Mover (Top Conviction) card
 )
 
 // Pricing is the signed pricing file published in the bucket.
@@ -169,7 +170,7 @@ type Pricing struct {
 func DefaultPricing() Pricing {
 	return Pricing{
 		Version: 0, PriceINR: 99, GSTPct: 18,
-		ProFeatures: []Feature{FeatureWatchlist, FeatureMTFRadar, FeatureScaleOut, FeatureMonteCarlo, FeatureIndicators, FeatureBreakout},
+		ProFeatures: []Feature{FeatureWatchlist, FeatureMTFRadar, FeatureScaleOut, FeatureMonteCarlo, FeatureIndicators, FeatureBreakout, FeatureTopPick},
 	}
 }
 

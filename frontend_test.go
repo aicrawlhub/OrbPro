@@ -265,7 +265,7 @@ func TestOrderRowStructure(t *testing.T) {
 		t.Error("order row must be broker, MIS/CNC (MIS default), inline Qty label, qty input, fees, in that order")
 	}
 	css := readAsset(t, "frontend/dist/style.css")
-	for _, w := range []string{".order-row{flex-wrap:nowrap;align-items:center", ".order-row select,.order-row .qty{height:30px", ".order-row .qty-lbl{display:inline-flex;align-items:center;height:30px"} {
+	for _, w := range []string{".order-row{flex-wrap:nowrap;align-items:center", ".order-row select,.order-row .qty{height:30px", ".order-row .qty-lbl{display:inline-flex;align-items:center;height:30px;flex-direction:row"} {
 		if !strings.Contains(css, w) {
 			t.Errorf("style.css missing %q", w)
 		}
@@ -279,21 +279,25 @@ func TestTopPickAndDefaultsRenderers(t *testing.T) {
 	}
 	js := readAsset(t, "frontend/dist/app.js")
 	src := strings.Join([]string{
-		jsFunc(t, js, "topMetaHTML"), jsFunc(t, js, "brokerDefault"),
+		jsFunc(t, js, "topMetaHTML"), jsFunc(t, js, "brokerDefault"), jsFunc(t, js, "topPickLocked"),
 		`const B = [{id: "zerodha"}, {id: "dhan"}];`,
-		`console.log(JSON.stringify({free: topMetaHTML(null, null), pro: topMetaHTML({hist_win_pct: 61.5, rvol: 1.8}, 42.1), proNoMC: topMetaHTML({hist_win_pct: 61.5, rvol: 1.8}, null),
+		`console.log(JSON.stringify({free: topMetaHTML(null, null),
+		  l1: String(topPickLocked({top_pick: null, top_pick_locked: true})), l2: String(topPickLocked({top_pick: {ticker: "TCS.NS"}, top_pick_locked: false})), l3: String(topPickLocked(null)), pro: topMetaHTML({hist_win_pct: 61.5, rvol: 1.8}, 42.1), proNoMC: topMetaHTML({hist_win_pct: 61.5, rvol: 1.8}, null),
 		  b1: brokerDefault(undefined, B), b2: brokerDefault("", B), b3: brokerDefault("nope", B), b4: brokerDefault("dhan", B)}));`,
 	}, "\n")
 	out, err := exec.Command(node, "-e", src).CombinedOutput()
 	if err != nil {
 		t.Fatalf("node: %v\n%s", err, out)
 	}
-	var r struct{ Free, Pro, ProNoMC, B1, B2, B3, B4 string }
+	var r struct{ Free, Pro, ProNoMC, B1, B2, B3, B4, L1, L2, L3 string }
 	if err := json.Unmarshal(out, &r); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	if strings.Count(r.Free, `class="pro-tag">PRO`) != 2 || strings.ContainsAny(r.Free, "%x.") {
-		t.Errorf("Free top pick must lock 60d win and RVOL: %s", r.Free)
+	if r.Free != "" {
+		t.Errorf("no per-field locks on the top pick stats any more: %s", r.Free)
+	}
+	if r.L1 != "true" || r.L2 != "false" || r.L3 != "true" {
+		t.Errorf("topPickLocked: %+v", r)
 	}
 	if r.Pro != "60d win 61.5% · RVOL 1.8x · MC target 42.1%" || r.ProNoMC != "60d win 61.5% · RVOL 1.8x" {
 		t.Errorf("PRO top pick: %q / %q", r.Pro, r.ProNoMC)
@@ -316,5 +320,37 @@ func TestTopPickUsesGoDecision(t *testing.T) {
 	}
 	if !strings.Contains(js, `$("brkSel").value = brokerDefault(S.boot.settings.broker, S.boot.brokers);`) {
 		t.Error("broker select must default through brokerDefault")
+	}
+}
+
+func TestTopMoverCardLockedOnFree(t *testing.T) {
+	html := readAsset(t, "frontend/dist/index.html")
+	i := strings.Index(html, `id="topPick"`)
+	j := strings.Index(html, `id="sectorBar"`)
+	if i < 0 || j < i {
+		t.Fatal("top pick card not found")
+	}
+	card := html[i:j]
+	for _, w := range []string{`class="tp-lock"`, `<b>#1 Top Mover</b> <span class="pro-tag">PRO</span>`, "60d win rate, RVOL, entry and 2R target. Upgrade to PRO to unlock."} {
+		if !strings.Contains(card, w) {
+			t.Errorf("locked card missing %q", w)
+		}
+	}
+	css := readAsset(t, "frontend/dist/style.css")
+	for _, w := range []string{".top-pick:not(.locked) .tp-lock{display:none}", ".top-pick.locked>:not(.tp-lock){display:none}", ".tp-blur{filter:blur("} {
+		if !strings.Contains(css, w) {
+			t.Errorf("style.css missing %q", w)
+		}
+	}
+	js := readAsset(t, "frontend/dist/app.js")
+	tp := jsFunc(t, js, "renderTopPick")
+	if !strings.Contains(tp, "if (topPickLocked(S.snap))") || !strings.Contains(tp, `card.className = "top-pick locked"`) {
+		t.Error("renderTopPick must lock the whole card from the Go decision")
+	}
+	if strings.Contains(js, "lockv\">60d win") || strings.Contains(js, `$("tpMeta").onclick`) {
+		t.Error("per-field 60d win / RVOL locks must be gone")
+	}
+	if !strings.Contains(js, "if (topPickLocked(S.snap)) { openPro(); return; }") {
+		t.Error("clicking the locked card must open the upgrade screen")
 	}
 }

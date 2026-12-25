@@ -14,6 +14,7 @@ Nothing has been created in any cloud account. Every account, key and payment se
 
 - [ ] A Cloudflare account, with an R2 bucket that is publicly readable on a domain (for example `cdn.orbpro.in`).
 - [ ] Upload the signed pricing file: `licensetool pricing -version 1 -price 99 -gst 18 -checkout <payment link>`, saved as `pricing.json`.
+  - The PRO feature list in that file must include every PRO key: `watchlist`, `mtf_radar`, `scale_out`, `monte_carlo`, `indicators`, `breakout_badge` and `top_pick` (the #1 Top Mover card). Any key left out becomes free. `licensetool` from this version or later writes all of them; a file signed with an older `licensetool` has to be re-signed.
 - [ ] Set its URL as the GitHub variable `PRICING_URL`.
 - [ ] Decide whether we want usage telemetry at all. If yes, the endpoint that receives batches goes in `TELEMETRY_URL`. The app only sends after the user opts in, and it never sends emails, symbols or trades.
 
@@ -68,4 +69,4 @@ Yahoo's top-movers screener and company-summary endpoints (market cap, ROE, P/E,
 
 - [ ] **32-bit Windows:** CI builds a 32-bit installer as the spec asks. Do we still need it? Very few PCs run 32-bit Windows 10/11 now.
 - [ ] **CI trigger:** the spec says to build only on an explicit release, but KK asked for a build on every push to `main`, so CI does that. Each build publishes its installers as a GitHub Release (only the newest 5 are kept), because the org's Actions artifact storage is full. Clearing old artifacts in the other repos or raising that limit would let CI use artifacts again if preferred.
-- [ ] **What Free includes:** Free currently matches stock-pro-desk. That means the scanner, sizer, chart, journal, swing tab and alerts. PRO adds the custom watchlist, the Gap & MTF radar with CSV, the scale-out projection and the Monte Carlo verdict with risk of ruin. The list is in the signed pricing file, so it can change without a new app release.
+- [ ] **What Free includes:** Free currently matches stock-pro-desk. That means the scanner, sizer, chart, journal, swing tab and alerts. PRO adds the custom watchlist, the Gap & MTF radar with CSV, the scale-out projection, the Monte Carlo verdict with risk of ruin, the indicator strip, the breakout proximity badge and the #1 Top Mover card. The list is in the signed pricing file, so it can change without a new app release.

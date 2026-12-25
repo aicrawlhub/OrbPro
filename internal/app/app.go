@@ -379,8 +379,9 @@ func (a *App) StartScan() bool {
 // Snapshot is the dashboard state.
 type Snapshot struct {
 	Setups      []*orb.Setup        `json:"setups"`
-	TopPick     orb.TopPick         `json:"top_pick"`
-	TopStats    *TopStats           `json:"top_pick_stats"` // nil on Free
+	TopPick     *orb.TopPick        `json:"top_pick"`        // nil on Free: the card is PRO
+	TopLocked   bool                `json:"top_pick_locked"` // true when the plan does not include the card
+	TopStats    *TopStats           `json:"top_pick_stats"`  // nil on Free
 	Nifty       *orb.Regime         `json:"nifty"`
 	Session     clock.Status        `json:"session"`
 	Sectors     []orb.SectorStat    `json:"sectors"`
@@ -415,9 +416,14 @@ func (a *App) Snapshot() Snapshot {
 	if t := a.scan.LastScan(); !t.IsZero() {
 		ls = clock.AMPM(t)
 	}
-	tp := a.scan.TopPick()
+	var tp *orb.TopPick
 	var ts *TopStats
-	if tp.Ticker != "" && ent.Allows(licence.FeatureIndicators, a.d.Account.Pricing()) {
+	locked := !ent.Allows(licence.FeatureTopPick, a.d.Account.Pricing())
+	if !locked {
+		t := a.scan.TopPick()
+		tp = &t
+	}
+	if tp != nil && tp.Ticker != "" && ent.Allows(licence.FeatureIndicators, a.d.Account.Pricing()) {
 		for _, s := range setups {
 			if s.Ticker == tp.Ticker {
 				ts = &TopStats{HistWinPct: s.HistWinPct, RVOL: s.RVOL}
@@ -426,7 +432,7 @@ func (a *App) Snapshot() Snapshot {
 		}
 	}
 	return Snapshot{
-		Setups: setups, TopPick: tp, TopStats: ts, Nifty: n, Session: clock.SessionStatus(now),
+		Setups: setups, TopPick: tp, TopLocked: locked, TopStats: ts, Nifty: n, Session: clock.SessionStatus(now),
 		Sectors: orb.SectorHeatmap(setups), Journal: a.journal.Summarize(a.scan.Prices()),
 		Entitlement: ent, Scanning: scanning, LastScan: ls, Time: now.Format("03:04:05 PM") + " IST",
 	}
@@ -783,8 +789,12 @@ func (a *App) SaveReport() (string, error) {
 	a.mu.Lock()
 	n := a.nifty
 	a.mu.Unlock()
+	var tp orb.TopPick // the top pick is PRO; Free reports leave it out
+	if a.ent().Allows(licence.FeatureTopPick, a.d.Account.Pricing()) {
+		tp = a.scan.TopPick()
+	}
 	return report.Save(filepath.Join(a.d.Dir, "reports"), report.Data{
-		Generated: a.d.Clock.Now(), Nifty: n, TopPick: a.scan.TopPick(), Setups: a.scan.Setups(),
+		Generated: a.d.Clock.Now(), Nifty: n, TopPick: tp, Setups: a.scan.Setups(),
 		Trades: a.journal.List(), Summary: a.journal.Summarize(a.scan.Prices()), Disclaimer: Disclaimer,
 	})
 }

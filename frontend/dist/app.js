@@ -116,11 +116,16 @@ function renderHeader() {
   $("journalBtn").textContent = `Journal (${j.open} open · ${j.net_pnl >= 0 ? "+" : "-"}${inr(Math.abs(j.net_pnl), 0)})`;
 }
 
-// Top Conviction stats. The Go side sends top_pick_stats only on PRO (null on
-// Free), so Free shows a PRO badge in place of each value.
+// Top Conviction stats (only rendered when the card is unlocked).
 function topMetaHTML(st, mcTarget) {
-  if (!st) return `<span class="lockv">60d win <span class="pro-tag">PRO</span></span> · <span class="lockv">RVOL <span class="pro-tag">PRO</span></span>`;
+  if (!st) return "";
   return `60d win ${st.hist_win_pct}% · RVOL ${st.rvol}x` + (mcTarget != null ? ` · MC target ${mcTarget}%` : "");
+}
+
+// The #1 Top Mover card is PRO. On Free the Go side sends top_pick = null and
+// top_pick_locked = true, so there is no symbol, price, gates, entry or target.
+function topPickLocked(snap) {
+  return !snap || !snap.top_pick || !!snap.top_pick_locked;
 }
 
 // Broker select value: the saved broker if it is one we list, else Zerodha.
@@ -130,6 +135,11 @@ function brokerDefault(saved, brokers) {
 
 function renderTopPick() {
   const tp = S.snap.top_pick, card = $("topPick");
+  if (topPickLocked(S.snap)) {
+    card.className = "top-pick locked";
+    for (const id of ["tpSym", "tpGates", "tpMeta", "tpPx", "tpTgt"]) $(id).textContent = "";
+    return;
+  }
   card.className = "top-pick " + (tp.tier || "").toLowerCase();
   $("tpBadge").textContent = tp.label;
   if (!tp.ticker) { $("tpSym").textContent = "Stand aside / wait"; $("tpGates").textContent = ""; $("tpMeta").textContent = "No green setups right now."; $("tpPx").textContent = ""; $("tpTgt").textContent = ""; return; }
@@ -438,7 +448,7 @@ function wire() {
     if (t.dataset.sector) { S.sector = t.dataset.sector; renderSectors(); return renderList({}); }
     if (t.dataset.sym) { S.cur = t.dataset.sym; renderList({}); return renderDetail(); }
   });
-  $("topPick").onclick = () => { if (S.snap && S.snap.top_pick.ticker) { S.cur = S.snap.top_pick.ticker; renderList({}); renderDetail(); } };
+  $("topPick").onclick = () => { if (!S.snap) return; if (topPickLocked(S.snap)) { openPro(); return; } if (S.snap.top_pick.ticker) { S.cur = S.snap.top_pick.ticker; renderList({}); renderDetail(); } };
   ["brkSel", "prodSel"].forEach(id => $(id).onchange = () => { $("qty").dataset.sym = ""; if (id === "brkSel") API().SaveSettings({ broker: $("brkSel").value }); renderDetail(); });
   $("qty").onchange = () => renderDetail();
   $("copyBtn").onclick = async () => { try { const t = await API().CopyOrder(S.cur, $("prodSel").value, parseInt($("qty").value, 10) || 0); $("copyBtn").textContent = "Copied ✓"; toast(esc(t)); setTimeout(() => $("copyBtn").textContent = "Copy Order", 1400); } catch (e) { fail(e); } };
@@ -447,7 +457,6 @@ function wire() {
   $("csvBtn").onclick = async () => download("stockpro_" + new Date().toISOString().slice(0, 10) + ".csv", await API().WatchlistCSV());
   $("reportBtn").onclick = async () => { try { const p = await API().SaveReport(); toast(`Report saved: ${esc(p)}`); API().OpenReport(p); } catch (e) { fail(e); } };
   $("ruinBtn").onclick = async () => { try { const r = await API().RiskOfRuin(S.cur); $("ruinOut").textContent = `100 trades at this win rate: expectancy ${r.expectancy_r}R · median max drawdown ${r.median_max_dd_pct}% · risk of a 50% drawdown ${r.risk_of_ruin_pct}% · chance of profit ${r.prob_profit_pct}%`; } catch (e) { if (!proGate(e)) fail(e); } };
-  $("tpMeta").onclick = e => { if ($("tpMeta").querySelector(".lockv")) { e.stopPropagation(); openPro(); } };
   $("fundBar").onclick = () => { if ($("fundBar").querySelector(".lockv")) openPro(); };
   $("proxBadge").onclick = () => { if ($("proxBadge").classList.contains("locked")) openPro(); };
   $("scaleOut").onclick = () => { if (!S.isPro) openPro(); }; $("verdict").onclick = () => { if (!S.isPro) openPro(); };

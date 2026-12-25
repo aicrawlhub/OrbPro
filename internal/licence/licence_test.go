@@ -98,7 +98,7 @@ func TestPricing(t *testing.T) {
 	if p.Total() != 116.82 || p.Label() != "₹99 + GST (₹116.82/month)" {
 		t.Fatal(p.Total(), p.Label())
 	}
-	if !p.IsPro(FeatureMTFRadar) || !p.IsPro(FeatureIndicators) || !p.IsPro(FeatureBreakout) || p.IsPro("other") {
+	if !p.IsPro(FeatureMTFRadar) || !p.IsPro(FeatureIndicators) || !p.IsPro(FeatureBreakout) || !p.IsPro(FeatureTopPick) || p.IsPro("other") {
 		t.Fatal("is pro")
 	}
 	free := Entitlement{Plan: PlanFree}
