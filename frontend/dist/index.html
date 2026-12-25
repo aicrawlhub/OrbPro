@@ -96,10 +96,10 @@
         <div class="box"><small>Risk / Share</small><h3 id="pRisk">—</h3></div>
       </div>
       <div class="sizer" data-tour="7">
-        <div class="row">
+        <div class="row order-row">
           <select id="brkSel"></select>
-          <select id="prodSel"><option value="MIS">5x MIS</option><option value="CNC">1x CNC</option></select>
-          <label class="muted">Qty <input id="qty" type="number" min="1" step="1" class="qty"></label>
+          <select id="prodSel"><option value="MIS" selected>5x MIS</option><option value="CNC">1x CNC</option></select>
+          <label for="qty" class="muted qty-lbl">Qty</label><input id="qty" type="number" min="1" step="1" class="qty">
           <span id="fees" class="muted"></span>
         </div>
         <div class="grid4">

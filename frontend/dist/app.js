@@ -45,7 +45,7 @@ async function boot() {
   $("footDisclaimer").textContent = S.boot.disclaimer;
   if (S.boot.data_source === "demo") show("dataTag");
   $("brkSel").innerHTML = S.boot.brokers.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
-  $("brkSel").value = S.boot.settings.broker || "zerodha";
+  $("brkSel").value = brokerDefault(S.boot.settings.broker, S.boot.brokers);
   applyPlan(S.boot.entitlement);
   if (!S.boot.signed_in) { hide("splash"); show("login"); $("lgEmail").focus(); return; }
   startDesk();
@@ -116,6 +116,18 @@ function renderHeader() {
   $("journalBtn").textContent = `Journal (${j.open} open · ${j.net_pnl >= 0 ? "+" : "-"}${inr(Math.abs(j.net_pnl), 0)})`;
 }
 
+// Top Conviction stats. The Go side sends top_pick_stats only on PRO (null on
+// Free), so Free shows a PRO badge in place of each value.
+function topMetaHTML(st, mcTarget) {
+  if (!st) return `<span class="lockv">60d win <span class="pro-tag">PRO</span></span> · <span class="lockv">RVOL <span class="pro-tag">PRO</span></span>`;
+  return `60d win ${st.hist_win_pct}% · RVOL ${st.rvol}x` + (mcTarget != null ? ` · MC target ${mcTarget}%` : "");
+}
+
+// Broker select value: the saved broker if it is one we list, else Zerodha.
+function brokerDefault(saved, brokers) {
+  return brokers.some(b => b.id === saved) ? saved : "zerodha";
+}
+
 function renderTopPick() {
   const tp = S.snap.top_pick, card = $("topPick");
   card.className = "top-pick " + (tp.tier || "").toLowerCase();
@@ -124,7 +136,7 @@ function renderTopPick() {
   const d = S.snap.setups.find(x => x.ticker === tp.ticker) || {};
   $("tpSym").textContent = clean(tp.ticker);
   $("tpGates").textContent = `${tp.gates}/7 gates`;
-  $("tpMeta").textContent = `60d win ${d.hist_win_pct}% · RVOL ${d.rvol}x` + (S.isPro ? ` · MC target ${d.mc.tm_target_pct}%` : "");
+  $("tpMeta").innerHTML = topMetaHTML(S.snap.top_pick_stats, S.isPro ? d.mc.tm_target_pct : null);
   $("tpPx").textContent = `${inr(d.last_price)} (${sgn(d.chg_pct)})`;
   $("tpTgt").textContent = `Entry ${inr(d.entry)} → 2R ${inr(d.target)}`;
 }
@@ -435,6 +447,7 @@ function wire() {
   $("csvBtn").onclick = async () => download("stockpro_" + new Date().toISOString().slice(0, 10) + ".csv", await API().WatchlistCSV());
   $("reportBtn").onclick = async () => { try { const p = await API().SaveReport(); toast(`Report saved: ${esc(p)}`); API().OpenReport(p); } catch (e) { fail(e); } };
   $("ruinBtn").onclick = async () => { try { const r = await API().RiskOfRuin(S.cur); $("ruinOut").textContent = `100 trades at this win rate: expectancy ${r.expectancy_r}R · median max drawdown ${r.median_max_dd_pct}% · risk of a 50% drawdown ${r.risk_of_ruin_pct}% · chance of profit ${r.prob_profit_pct}%`; } catch (e) { if (!proGate(e)) fail(e); } };
+  $("tpMeta").onclick = e => { if ($("tpMeta").querySelector(".lockv")) { e.stopPropagation(); openPro(); } };
   $("fundBar").onclick = () => { if ($("fundBar").querySelector(".lockv")) openPro(); };
   $("proxBadge").onclick = () => { if ($("proxBadge").classList.contains("locked")) openPro(); };
   $("scaleOut").onclick = () => { if (!S.isPro) openPro(); }; $("verdict").onclick = () => { if (!S.isPro) openPro(); };

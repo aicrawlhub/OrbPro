@@ -251,3 +251,70 @@ func TestGatingUsesGoDecision(t *testing.T) {
 		}
 	}
 }
+
+// ---- Follow-up: Top Conviction lock, order row, defaults ----
+
+func TestOrderRowStructure(t *testing.T) {
+	html := readAsset(t, "frontend/dist/index.html")
+	want := `<div class="row order-row">
+          <select id="brkSel"></select>
+          <select id="prodSel"><option value="MIS" selected>5x MIS</option><option value="CNC">1x CNC</option></select>
+          <label for="qty" class="muted qty-lbl">Qty</label><input id="qty" type="number" min="1" step="1" class="qty">
+          <span id="fees" class="muted"></span>`
+	if !strings.Contains(html, want) {
+		t.Error("order row must be broker, MIS/CNC (MIS default), inline Qty label, qty input, fees, in that order")
+	}
+	css := readAsset(t, "frontend/dist/style.css")
+	for _, w := range []string{".order-row{flex-wrap:nowrap;align-items:center", ".order-row select,.order-row .qty{height:30px", ".order-row .qty-lbl{display:inline-flex;align-items:center;height:30px"} {
+		if !strings.Contains(css, w) {
+			t.Errorf("style.css missing %q", w)
+		}
+	}
+}
+
+func TestTopPickAndDefaultsRenderers(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node not installed")
+	}
+	js := readAsset(t, "frontend/dist/app.js")
+	src := strings.Join([]string{
+		jsFunc(t, js, "topMetaHTML"), jsFunc(t, js, "brokerDefault"),
+		`const B = [{id: "zerodha"}, {id: "dhan"}];`,
+		`console.log(JSON.stringify({free: topMetaHTML(null, null), pro: topMetaHTML({hist_win_pct: 61.5, rvol: 1.8}, 42.1), proNoMC: topMetaHTML({hist_win_pct: 61.5, rvol: 1.8}, null),
+		  b1: brokerDefault(undefined, B), b2: brokerDefault("", B), b3: brokerDefault("nope", B), b4: brokerDefault("dhan", B)}));`,
+	}, "\n")
+	out, err := exec.Command(node, "-e", src).CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, out)
+	}
+	var r struct{ Free, Pro, ProNoMC, B1, B2, B3, B4 string }
+	if err := json.Unmarshal(out, &r); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if strings.Count(r.Free, `class="pro-tag">PRO`) != 2 || strings.ContainsAny(r.Free, "%x.") {
+		t.Errorf("Free top pick must lock 60d win and RVOL: %s", r.Free)
+	}
+	if r.Pro != "60d win 61.5% · RVOL 1.8x · MC target 42.1%" || r.ProNoMC != "60d win 61.5% · RVOL 1.8x" {
+		t.Errorf("PRO top pick: %q / %q", r.Pro, r.ProNoMC)
+	}
+	if r.B1 != "zerodha" || r.B2 != "zerodha" || r.B3 != "zerodha" || r.B4 != "dhan" {
+		t.Errorf("broker default: %+v", r)
+	}
+}
+
+func TestTopPickUsesGoDecision(t *testing.T) {
+	js := readAsset(t, "frontend/dist/app.js")
+	tp := jsFunc(t, js, "renderTopPick")
+	if !strings.Contains(tp, "topMetaHTML(S.snap.top_pick_stats") {
+		t.Error("top pick stats must come from the gated top_pick_stats")
+	}
+	for _, leak := range []string{"d.hist_win_pct", "d.rvol"} {
+		if strings.Contains(tp, leak) {
+			t.Errorf("renderTopPick reads %s directly", leak)
+		}
+	}
+	if !strings.Contains(js, `$("brkSel").value = brokerDefault(S.boot.settings.broker, S.boot.brokers);`) {
+		t.Error("broker select must default through brokerDefault")
+	}
+}

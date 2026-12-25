@@ -127,3 +127,8 @@ textarea{width:100%;font-family:ui-monospace,monospace;font-size:11px}
 /* Dropdowns: always black with white text and a white arrow, options included (WebView2 and WebKit) */
 select{-webkit-appearance:none;appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 9px center;color:#fff;padding-right:26px;color-scheme:dark;border-color:#334155}
 select option{background:#000;color:#fff}
+/* Order row: broker, product, Qty label and input on one line, same height, centred */
+.order-row{flex-wrap:nowrap;align-items:center;gap:8px}
+.order-row select,.order-row .qty{height:30px;box-sizing:border-box;margin:0}
+.order-row .qty-lbl{display:inline-flex;align-items:center;height:30px;margin:0 -2px 0 4px}
+.order-row #fees{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

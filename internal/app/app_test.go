@@ -194,7 +194,7 @@ func TestFreePlanGating(t *testing.T) {
 	e.scan(t)
 	a := e.a
 	snap := a.Snapshot()
-	if len(snap.Setups) == 0 || snap.Entitlement.Plan != "FREE" || snap.LastScan == "" {
+	if len(snap.Setups) == 0 || snap.Entitlement.Plan != "FREE" || snap.LastScan == "" || snap.TopStats != nil {
 		t.Fatalf("%+v", snap)
 	}
 	for _, s := range snap.Setups {
@@ -231,6 +231,9 @@ func TestProPlan(t *testing.T) {
 		t.Fatal("no progress events")
 	}
 	snap := a.Snapshot()
+	if snap.TopPick.Ticker != "" && (snap.TopStats == nil || snap.TopStats.RVOL == 0) {
+		t.Fatalf("PRO top pick stats missing: %+v %+v", snap.TopPick, snap.TopStats)
+	}
 	sym := snap.Setups[0].Ticker
 	c, err := a.Calculate(sym, "zerodha", "cnc", 0)
 	if err != nil || c.ScaleOut == nil || c.Verdict == nil || c.Verdict.Text == "" || c.Proximity == nil || c.Proximity.Label == "" || c.Indicators == nil || c.Indicators.MTF == "" || !strings.Contains(c.Ticket, "1x CNC") {

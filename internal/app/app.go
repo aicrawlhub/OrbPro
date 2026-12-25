@@ -380,6 +380,7 @@ func (a *App) StartScan() bool {
 type Snapshot struct {
 	Setups      []*orb.Setup        `json:"setups"`
 	TopPick     orb.TopPick         `json:"top_pick"`
+	TopStats    *TopStats           `json:"top_pick_stats"` // nil on Free
 	Nifty       *orb.Regime         `json:"nifty"`
 	Session     clock.Status        `json:"session"`
 	Sectors     []orb.SectorStat    `json:"sectors"`
@@ -388,6 +389,12 @@ type Snapshot struct {
 	Scanning    bool                `json:"scanning"`
 	LastScan    string              `json:"last_scan"`
 	Time        string              `json:"time"`
+}
+
+// TopStats are the indicator values on the Top Conviction card (PRO only).
+type TopStats struct {
+	HistWinPct float64 `json:"hist_win_pct"`
+	RVOL       float64 `json:"rvol"`
 }
 
 // Snapshot returns the current dashboard. On the Free plan Monte Carlo results
@@ -408,8 +415,18 @@ func (a *App) Snapshot() Snapshot {
 	if t := a.scan.LastScan(); !t.IsZero() {
 		ls = clock.AMPM(t)
 	}
+	tp := a.scan.TopPick()
+	var ts *TopStats
+	if tp.Ticker != "" && ent.Allows(licence.FeatureIndicators, a.d.Account.Pricing()) {
+		for _, s := range setups {
+			if s.Ticker == tp.Ticker {
+				ts = &TopStats{HistWinPct: s.HistWinPct, RVOL: s.RVOL}
+				break
+			}
+		}
+	}
 	return Snapshot{
-		Setups: setups, TopPick: a.scan.TopPick(), Nifty: n, Session: clock.SessionStatus(now),
+		Setups: setups, TopPick: tp, TopStats: ts, Nifty: n, Session: clock.SessionStatus(now),
 		Sectors: orb.SectorHeatmap(setups), Journal: a.journal.Summarize(a.scan.Prices()),
 		Entitlement: ent, Scanning: scanning, LastScan: ls, Time: now.Format("03:04:05 PM") + " IST",
 	}
