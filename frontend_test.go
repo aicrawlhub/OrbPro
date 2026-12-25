@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"os/exec"
 	"regexp"
 	"strings"
 	"testing"
@@ -104,5 +106,148 @@ func TestLoginEmailInputEditable(t *testing.T) {
 	}
 	if strings.Count(js, `addEventListener("keydown"`) != 1 || strings.Contains(js, `addEventListener("keypress"`) || strings.Contains(js, `addEventListener("beforeinput"`) {
 		t.Error("unexpected extra global key listener")
+	}
+}
+
+// ---- UI corrections from Nirmal (Dec 2026) ----
+
+func readAsset(t *testing.T, p string) string {
+	t.Helper()
+	b, err := assets.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// jsFunc returns the source of a top-level `function name(...) {...}` in app.js.
+func jsFunc(t *testing.T, js, name string) string {
+	t.Helper()
+	i := strings.Index(js, "\nfunction "+name+"(")
+	if i < 0 {
+		i = strings.Index(js, "\nasync function "+name+"(")
+	}
+	if i < 0 {
+		t.Fatalf("function %s not found", name)
+	}
+	j := strings.Index(js[i+1:], "\n}\n")
+	if j < 0 {
+		t.Fatalf("end of %s not found", name)
+	}
+	return js[i+1 : i+1+j+2]
+}
+
+// jsConst returns the line declaring a top-level const.
+func jsConst(t *testing.T, js, name string) string {
+	t.Helper()
+	for _, l := range strings.Split(js, "\n") {
+		if strings.HasPrefix(l, "const "+name+" ") {
+			return l
+		}
+	}
+	t.Fatalf("const %s not found", name)
+	return ""
+}
+
+func TestDropdownsAreDark(t *testing.T) {
+	css := readAsset(t, "frontend/dist/style.css")
+	for _, want := range []string{"select{-webkit-appearance:none;appearance:none;background:#000", "color:#fff", "fill='%23fff'", "color-scheme:dark", "select option{background:#000;color:#fff}"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("style.css: dropdown styling missing %q", want)
+		}
+	}
+	html := readAsset(t, "frontend/dist/index.html")
+	if !strings.Contains(html, `<select id="brkSel">`) || !strings.Contains(html, `<select id="prodSel">`) {
+		t.Error("order-row dropdowns must stay plain selects so the global select style applies")
+	}
+}
+
+func TestActionButtonsInTopRow(t *testing.T) {
+	html := readAsset(t, "frontend/dist/index.html")
+	want := `<button id="copyBtn">Copy Order</button><button id="csvBtn">Export CSV</button><button id="reportBtn">Save Report</button><button id="paperBtn" class="primary">+ Paper Trade</button>`
+	if !strings.Contains(html, want) {
+		t.Error("Export CSV and Save Report must sit between Copy Order and + Paper Trade")
+	}
+	for _, id := range []string{`id="csvBtn"`, `id="reportBtn"`} {
+		if strings.Count(html, id) != 1 {
+			t.Errorf("%s must appear exactly once", id)
+		}
+	}
+}
+
+func TestBreakoutBadgeHasProTag(t *testing.T) {
+	html := readAsset(t, "frontend/dist/index.html")
+	if !strings.Contains(html, `<span id="proxBadge" class="pill-lg prox" data-tour="2">—<span class="pro-tag">PRO</span>`) {
+		t.Error("breakout badge needs a PRO tag (hidden on PRO by body.is-pro .pro-tag)")
+	}
+	if !strings.Contains(readAsset(t, "frontend/dist/style.css"), "body.is-pro .pro-tag{display:none}") {
+		t.Error("PRO tags must hide on PRO")
+	}
+}
+
+// Runs the strip and badge renderers from app.js in node for Free (null data
+// from Go) and PRO, so the gating is checked on real output.
+func TestGatingRenderersFreeAndPro(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node not installed")
+	}
+	js := readAsset(t, "frontend/dist/app.js")
+	src := strings.Join([]string{
+		jsConst(t, js, "esc"), jsConst(t, js, "clean"), jsConst(t, js, "sgn"), jsConst(t, js, "FUND_KEYS"),
+		jsFunc(t, js, "fundBarHTML"), jsFunc(t, js, "proxView"),
+		`const ind = {hist_win_pct: 47.8, hist_trades: 23, gap_pct: -0.37, gap_type: "FLAT", mtf_label: "5/5 BULL", rvol: 1.22, rsi14: 67.7, adx14: 11, mcap_str: "₹1.2T", roe_str: "18%", pe_str: "24"};`,
+		`console.log(JSON.stringify({free: fundBarHTML("NSE Equity", null), pro: fundBarHTML("NSE Equity", ind),
+		  pxFree: proxView("TCS.NS", null), pxPro: proxView("TCS.NS", {state: "ACTIVE", label: "BREAKOUT ACTIVE"})}));`,
+	}, "\n")
+	out, err := exec.Command(node, "-e", src).CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, out)
+	}
+	var r struct {
+		Free, Pro     string
+		PxFree, PxPro struct{ Text, Cls string }
+	}
+	if err := json.Unmarshal(out, &r); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if !strings.Contains(r.Free, "NSE Equity") || strings.Count(r.Free, `class="pro-tag">PRO`) != 9 {
+		t.Errorf("Free strip must keep the sector and lock all 9 indicators: %s", r.Free)
+	}
+	for _, leak := range []string{"47.8", "23", "0.37", "FLAT", "BULL", "1.22", "67.7", "18%"} {
+		if strings.Contains(r.Free, leak) {
+			t.Errorf("Free strip leaks %q", leak)
+		}
+	}
+	for _, want := range []string{"60d ORB win <b>47.8%</b> (23)", "Gap <b>-0.37%</b> FLAT", "MTF <b>5/5 BULL</b>", "RVOL <b>1.22x</b>", "RSI <b>67.7</b>", "ADX <b>11</b>", "P/E <b>24</b>"} {
+		if !strings.Contains(r.Pro, want) {
+			t.Errorf("PRO strip missing %q: %s", want, r.Pro)
+		}
+	}
+	if strings.Contains(r.Pro, "pro-tag") {
+		t.Error("PRO strip must not show PRO badges")
+	}
+	if !strings.Contains(r.PxFree.Cls, "locked") || strings.Contains(r.PxFree.Text, "BREAKOUT ACTIVE") || strings.Contains(r.PxFree.Text, "TCS") {
+		t.Errorf("Free breakout badge must be locked: %+v", r.PxFree)
+	}
+	if r.PxPro.Text != "TCS: BREAKOUT ACTIVE " || r.PxPro.Cls != "pill-lg prox active" {
+		t.Errorf("PRO breakout badge: %+v", r.PxPro)
+	}
+}
+
+// The strip and badge must render only from what Go sends in the calc
+// (null on Free), never straight from the snapshot's setup fields.
+func TestGatingUsesGoDecision(t *testing.T) {
+	js := readAsset(t, "frontend/dist/app.js")
+	for _, want := range []string{`fundBarHTML(d.sector, c.indicators)`, `proxView(d.ticker, c.proximity)`} {
+		if !strings.Contains(js, want) {
+			t.Errorf("app.js missing %q", want)
+		}
+	}
+	detail := jsFunc(t, js, "renderDetail")
+	for _, leak := range []string{"d.hist_win_pct", "d.rvol", "d.mtf_label", "d.rsi14", "d.adx14", "d.pe_str", "c.proximity.label"} {
+		if strings.Contains(detail, leak) || strings.Contains(jsFunc(t, js, "renderCalc"), leak) {
+			t.Errorf("detail panel reads %s directly; it must go through the gated calc", leak)
+		}
 	}
 }

@@ -147,10 +147,12 @@ func InGrace(l Licence, now time.Time) bool {
 type Feature string
 
 const (
-	FeatureWatchlist  Feature = "watchlist"   // custom symbols and search
-	FeatureMTFRadar   Feature = "mtf_radar"   // Gap & MTF radar with CSV export
-	FeatureScaleOut   Feature = "scale_out"   // 50% @ 1.5R + 50% @ 3R simulator
-	FeatureMonteCarlo Feature = "monte_carlo" // Monte Carlo edge verdict and risk of ruin
+	FeatureWatchlist  Feature = "watchlist"      // custom symbols and search
+	FeatureMTFRadar   Feature = "mtf_radar"      // Gap & MTF radar with CSV export
+	FeatureScaleOut   Feature = "scale_out"      // 50% @ 1.5R + 50% @ 3R simulator
+	FeatureMonteCarlo Feature = "monte_carlo"    // Monte Carlo edge verdict and risk of ruin
+	FeatureIndicators Feature = "indicators"     // indicator strip in the stock detail panel
+	FeatureBreakout   Feature = "breakout_badge" // live breakout proximity badge in the top bar
 )
 
 // Pricing is the signed pricing file published in the bucket.
@@ -167,7 +169,7 @@ type Pricing struct {
 func DefaultPricing() Pricing {
 	return Pricing{
 		Version: 0, PriceINR: 99, GSTPct: 18,
-		ProFeatures: []Feature{FeatureWatchlist, FeatureMTFRadar, FeatureScaleOut, FeatureMonteCarlo},
+		ProFeatures: []Feature{FeatureWatchlist, FeatureMTFRadar, FeatureScaleOut, FeatureMonteCarlo, FeatureIndicators, FeatureBreakout},
 	}
 }
 

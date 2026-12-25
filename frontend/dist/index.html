@@ -39,7 +39,7 @@
     <div class="top-mid">
       <span id="istPill" class="pill-lg" title="NSE session (IST)">—</span>
       <span id="niftyPill" class="pill-lg" title="Nifty 50 vs its opening range">NIFTY —</span>
-      <span id="proxBadge" class="pill-lg prox" data-tour="2">—<span class="info" data-tip="Distance from the live price to the 15-minute Opening Range High. Amber when within 0.50%, green once the breakout has triggered.">i</span></span>
+      <span id="proxBadge" class="pill-lg prox" data-tour="2">—<span class="pro-tag">PRO</span><span class="info" data-tip="Distance from the live price to the 15-minute Opening Range High. Amber when within 0.50%, green once the breakout has triggered.">i</span></span>
     </div>
     <div class="top-right">
       <span id="tickTime" class="muted"></span>
@@ -80,7 +80,7 @@
     <section class="panel right">
       <div class="row between">
         <div><div id="hdr" class="hdr">—</div><div id="subhdr" class="muted"></div></div>
-        <div class="row"><button id="copyBtn">Copy Order</button><button id="paperBtn" class="primary">+ Paper Trade</button></div>
+        <div class="row"><button id="copyBtn">Copy Order</button><button id="csvBtn">Export CSV</button><button id="reportBtn">Save Report</button><button id="paperBtn" class="primary">+ Paper Trade</button></div>
       </div>
       <div id="fundBar" class="fund-bar"></div>
       <div class="chart-wrap" data-tour="6"><canvas id="chart"></canvas><div id="ohlcTip"></div></div>
@@ -113,8 +113,7 @@
       <div data-tour="8">
         <div class="bar" id="mcBar"><div id="mcT" class="mc-t"></div><div id="mcS" class="mc-s"></div><div id="mcO" class="mc-o"></div></div>
         <div id="verdict" class="locked-box"></div>
-        <div class="row"><button id="ruinBtn">Risk of ruin <span class="pro-tag">PRO</span></button><span id="ruinOut" class="muted"></span>
-          <span class="grow"></span><button id="csvBtn">Export CSV</button><button id="reportBtn">Save Report</button></div>
+        <div class="row"><button id="ruinBtn">Risk of ruin <span class="pro-tag">PRO</span></button><span id="ruinOut" class="muted"></span></div>
       </div>
     </section>
   </main>

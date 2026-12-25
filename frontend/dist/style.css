@@ -46,6 +46,7 @@ body.light .topbar{background:var(--card)}
 .brand{display:flex;align-items:center;gap:8px}.brand img{width:26px;height:26px}.brand b{color:var(--cyan);letter-spacing:.04em}
 .top-mid,.top-right{display:flex;gap:8px;align-items:center}
 .pulse{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.prox.locked,.fund-bar .lockv{color:var(--muted);cursor:pointer}
 .prox.active{color:var(--green);border-color:var(--green)}.prox.near{color:var(--amber);border-color:var(--amber)}.prox.at{color:var(--cyan);border-color:var(--cyan)}
 .info{width:15px;height:15px;border-radius:50%;border:1px solid var(--cyan);color:var(--cyan);font-size:10px;display:inline-flex;align-items:center;justify-content:center;cursor:help;position:relative}
 .info:hover::after{content:attr(data-tip);position:absolute;top:22px;right:-10px;width:240px;background:#0f172a;color:#e2e8f0;border:1px solid var(--cyan);border-radius:8px;padding:8px;font-weight:400;font-size:11px;z-index:99;white-space:normal}
@@ -123,3 +124,6 @@ textarea{width:100%;font-family:ui-monospace,monospace;font-size:11px}
 .top-pick{flex-wrap:wrap;row-gap:6px}.tp-badge{flex:0 0 auto}.top-pick .tp-badge+.tp-body{flex:1 1 140px}
 .tp-head{flex-basis:100%}
 @media (max-width:1400px){.top-pick .tp-badge{flex-basis:100%;max-width:max-content}}
+/* Dropdowns: always black with white text and a white arrow, options included (WebView2 and WebKit) */
+select{-webkit-appearance:none;appearance:none;background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 9px center;color:#fff;padding-right:26px;color-scheme:dark;border-color:#334155}
+select option{background:#000;color:#fff}

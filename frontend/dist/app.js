@@ -156,14 +156,29 @@ function renderList(prev) {
   }).join("") || `<tr><td colspan="6" class="muted" style="padding:16px;text-align:center">No stocks in this view.</td></tr>`;
 }
 
+// Indicator strip under the symbol name. The Go side sends c.indicators only on
+// PRO (null on Free), so Free shows a PRO badge in place of every value.
+const FUND_KEYS = ["60d ORB win", "Gap", "MTF", "RVOL", "RSI", "ADX", "MCap", "ROE", "P/E"];
+function fundBarHTML(sector, ind) {
+  const head = `<span><b>${esc(sector)}</b></span>`;
+  if (!ind) return head + FUND_KEYS.map(k => `<span class="lockv">${k} <span class="pro-tag">PRO</span></span>`).join("");
+  return head + `<span>60d ORB win <b>${ind.hist_win_pct}%</b> (${ind.hist_trades})</span><span>Gap <b>${sgn(ind.gap_pct)}</b> ${esc(ind.gap_type)}</span>
+    <span>MTF <b>${esc(ind.mtf_label)}</b></span><span>RVOL <b>${Number(ind.rvol).toFixed(2)}x</b></span><span>RSI <b>${ind.rsi14}</b></span><span>ADX <b>${ind.adx14}</b></span>
+    <span>MCap <b>${esc(ind.mcap_str)}</b></span><span>ROE <b>${esc(ind.roe_str)}</b></span><span>P/E <b>${esc(ind.pe_str)}</b></span>`;
+}
+
+// Top-bar breakout badge. c.proximity is null on Free: show it locked.
+function proxView(ticker, px) {
+  if (!px) return { text: "Breakout proximity ", cls: "pill-lg prox locked" };
+  return { text: `${clean(ticker)}: ${px.label} `, cls: "pill-lg prox " + String(px.state).toLowerCase() };
+}
+
 async function renderDetail() {
   const d = S.snap.setups.find(x => x.ticker === S.cur);
   if (!d) return;
   $("hdr").innerHTML = `${esc(clean(d.ticker))} <span class="muted" style="font-size:13px">${inr(d.last_price)}</span>`;
   $("subhdr").textContent = `${d.session_date} · 15m ORB ${inr(d.or_low)} – ${inr(d.or_high)} · ${d.status}${d.status === "TRIGGERED" ? " " + d.trigger_time : ""}`;
-  $("fundBar").innerHTML = `<span><b>${esc(d.sector)}</b></span><span>60d ORB win <b>${d.hist_win_pct}%</b> (${d.hist_trades})</span><span>Gap <b>${sgn(d.gap_pct)}</b> ${esc(d.gap_type)}</span>
-    <span>MTF <b>${esc(d.mtf_label)}</b></span><span>RVOL <b>${d.rvol.toFixed(2)}x</b></span><span>RSI <b>${d.rsi14}</b></span><span>ADX <b>${d.adx14}</b></span>
-    <span>MCap <b>${esc(d.mcap_str)}</b></span><span>ROE <b>${esc(d.roe_str)}</b></span><span>P/E <b>${esc(d.pe_str)}</b></span>`;
+  $("fundBar").innerHTML = `<span><b>${esc(d.sector)}</b></span>`; // indicators arrive with the calc below
   $("pEntry").textContent = inr(d.entry); $("pStop").textContent = inr(d.stop); $("pTarget").textContent = inr(d.target); $("pRisk").textContent = inr(d.risk_per_share);
   $("t3r").textContent = inr(d.target_3r);
   const span = d.target - d.stop, pos = v => Math.max(0, Math.min(100, (v - d.stop) / span * 100)) + "%";
@@ -187,8 +202,8 @@ async function renderCalc(d) {
   $("fees").textContent = `Fees & taxes ${inr(c.plan.charges.total)}`;
   const tb = $("trailBadge"); tb.textContent = c.trail.label; tb.className = "trail " + c.trail.stage;
   if ((c.trail.stage === "BREAKEVEN" || c.trail.stage === "LOCK_1R") && !S.announced[d.ticker + c.trail.stage] && S.alerts) { S.announced[d.ticker + c.trail.stage] = true; chime(); }
-  const px = $("proxBadge"); px.firstChild.textContent = `${clean(d.ticker)}: ${c.proximity.label} `;
-  px.className = "pill-lg prox " + c.proximity.state.toLowerCase();
+  $("fundBar").innerHTML = fundBarHTML(d.sector, c.indicators);
+  const px = $("proxBadge"), pv = proxView(d.ticker, c.proximity); px.firstChild.textContent = pv.text; px.className = pv.cls;
   const so = $("scaleOut"), v = $("verdict");
   if (c.scale_out) {
     const x = c.scale_out; so.className = "locked-box";
@@ -420,6 +435,8 @@ function wire() {
   $("csvBtn").onclick = async () => download("stockpro_" + new Date().toISOString().slice(0, 10) + ".csv", await API().WatchlistCSV());
   $("reportBtn").onclick = async () => { try { const p = await API().SaveReport(); toast(`Report saved: ${esc(p)}`); API().OpenReport(p); } catch (e) { fail(e); } };
   $("ruinBtn").onclick = async () => { try { const r = await API().RiskOfRuin(S.cur); $("ruinOut").textContent = `100 trades at this win rate: expectancy ${r.expectancy_r}R · median max drawdown ${r.median_max_dd_pct}% · risk of a 50% drawdown ${r.risk_of_ruin_pct}% · chance of profit ${r.prob_profit_pct}%`; } catch (e) { if (!proGate(e)) fail(e); } };
+  $("fundBar").onclick = () => { if ($("fundBar").querySelector(".lockv")) openPro(); };
+  $("proxBadge").onclick = () => { if ($("proxBadge").classList.contains("locked")) openPro(); };
   $("scaleOut").onclick = () => { if (!S.isPro) openPro(); }; $("verdict").onclick = () => { if (!S.isPro) openPro(); };
   // alerts
   $("aSave").onclick = async () => { await API().SaveAlertSettings(alertForm()).catch(fail); await API().SaveSettings({ sound_alerts: $("aSound").checked }); S.boot.settings.sound_alerts = $("aSound").checked; $("aMsg").textContent = "Saved."; };

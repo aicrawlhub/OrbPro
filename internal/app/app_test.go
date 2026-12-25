@@ -204,7 +204,7 @@ func TestFreePlanGating(t *testing.T) {
 	}
 	sym := snap.Setups[0].Ticker
 	c, err := a.Calculate(sym, "zerodha", "MIS", 0)
-	if err != nil || c.ScaleOut != nil || c.Verdict != nil || c.Plan.Qty < 1 || c.Ticket == "" {
+	if err != nil || c.ScaleOut != nil || c.Verdict != nil || c.Proximity != nil || c.Indicators != nil || c.Plan.Qty < 1 || c.Ticket == "" {
 		t.Fatal(c, err)
 	}
 	for _, call := range []error{
@@ -233,7 +233,7 @@ func TestProPlan(t *testing.T) {
 	snap := a.Snapshot()
 	sym := snap.Setups[0].Ticker
 	c, err := a.Calculate(sym, "zerodha", "cnc", 0)
-	if err != nil || c.ScaleOut == nil || c.Verdict == nil || c.Verdict.Text == "" || !strings.Contains(c.Ticket, "1x CNC") {
+	if err != nil || c.ScaleOut == nil || c.Verdict == nil || c.Verdict.Text == "" || c.Proximity == nil || c.Proximity.Label == "" || c.Indicators == nil || c.Indicators.MTF == "" || !strings.Contains(c.Ticket, "1x CNC") {
 		t.Fatal(c, err)
 	}
 	if v, _ := a.Calculate(sym, "dhan", "MIS", 3); v.Plan.Qty != 3 {

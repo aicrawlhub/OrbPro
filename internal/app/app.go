@@ -500,12 +500,28 @@ func (a *App) maybeEOD() {
 
 // Calc is the position panel for one setup.
 type Calc struct {
-	Plan      sizing.Plan       `json:"plan"`
-	ScaleOut  *sizing.ScaleOut  `json:"scale_out"` // nil on Free
-	Trail     sizing.TrailState `json:"trail"`
-	Proximity sizing.Proximity  `json:"proximity"`
-	Ticket    string            `json:"ticket"`
-	Verdict   *Verdict          `json:"verdict"` // nil on Free
+	Plan       sizing.Plan       `json:"plan"`
+	ScaleOut   *sizing.ScaleOut  `json:"scale_out"` // nil on Free
+	Trail      sizing.TrailState `json:"trail"`
+	Proximity  *sizing.Proximity `json:"proximity"` // nil on Free
+	Ticket     string            `json:"ticket"`
+	Verdict    *Verdict          `json:"verdict"`    // nil on Free
+	Indicators *Indicators       `json:"indicators"` // nil on Free
+}
+
+// Indicators is the strip under the symbol name in the detail panel.
+type Indicators struct {
+	HistWinPct float64 `json:"hist_win_pct"`
+	HistTrades int     `json:"hist_trades"`
+	GapPct     float64 `json:"gap_pct"`
+	GapType    string  `json:"gap_type"`
+	MTF        string  `json:"mtf_label"`
+	RVOL       float64 `json:"rvol"`
+	RSI        float64 `json:"rsi14"`
+	ADX        float64 `json:"adx14"`
+	MCap       string  `json:"mcap_str"`
+	ROE        string  `json:"roe_str"`
+	PE         string  `json:"pe_str"`
 }
 
 // Verdict is the Monte Carlo edge verdict.
@@ -538,10 +554,9 @@ func (a *App) Calculate(sym, broker, product string, qty int) (Calc, error) {
 	}
 	b := fees.Broker(broker)
 	c := Calc{
-		Plan:      sizing.Calculate(b, p, s.Entry, s.Stop, s.Target, qty),
-		Trail:     sizing.Trail(s.Status == orb.Triggered, s.LastPrice, s.Entry, s.Stop),
-		Proximity: sizing.BreakoutProximity(s.Status == orb.Triggered, s.LastPrice, s.ORHigh),
-		Ticket:    sizing.OrderTicket(s.Ticker, qty, p, s.Entry, s.Stop, s.Target),
+		Plan:   sizing.Calculate(b, p, s.Entry, s.Stop, s.Target, qty),
+		Trail:  sizing.Trail(s.Status == orb.Triggered, s.LastPrice, s.Entry, s.Stop),
+		Ticket: sizing.OrderTicket(s.Ticker, qty, p, s.Entry, s.Stop, s.Target),
 	}
 	pr := a.d.Account.Pricing()
 	ent := a.ent()
@@ -551,6 +566,14 @@ func (a *App) Calculate(sym, broker, product string, qty int) (Calc, error) {
 	}
 	if ent.Allows(licence.FeatureMonteCarlo, pr) {
 		c.Verdict = verdict(s.MC, s.ORHigh)
+	}
+	if ent.Allows(licence.FeatureBreakout, pr) {
+		px := sizing.BreakoutProximity(s.Status == orb.Triggered, s.LastPrice, s.ORHigh)
+		c.Proximity = &px
+	}
+	if ent.Allows(licence.FeatureIndicators, pr) {
+		c.Indicators = &Indicators{HistWinPct: s.HistWinPct, HistTrades: s.HistTrades, GapPct: s.GapPct, GapType: s.GapType,
+			MTF: s.MTFLabel, RVOL: s.RVOL, RSI: s.RSI14, ADX: s.ADX14, MCap: s.MCapStr, ROE: s.ROEStr, PE: s.PEStr}
 	}
 	return c, nil
 }
