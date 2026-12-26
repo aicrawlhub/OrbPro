@@ -95,8 +95,13 @@ func TestVerify(t *testing.T) {
 
 func TestPricing(t *testing.T) {
 	p := DefaultPricing()
-	if p.Total() != 116.82 || p.Label() != "₹99 + GST (₹116.82/month)" {
+	if p.Total() != 99 || p.Label() != "₹99/month" {
 		t.Fatal(p.Total(), p.Label())
+	}
+	withGST := p
+	withGST.GSTPct = 18
+	if withGST.Total() != 116.82 || withGST.Label() != "₹99 + GST (₹116.82/month)" {
+		t.Fatal(withGST.Total(), withGST.Label())
 	}
 	if !p.IsPro(FeatureMTFRadar) || !p.IsPro(FeatureIndicators) || !p.IsPro(FeatureBreakout) || !p.IsPro(FeatureTopPick) || p.IsPro("other") {
 		t.Fatal("is pro")

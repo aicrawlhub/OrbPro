@@ -3,7 +3,7 @@
 //
 //	licensetool keygen                         # prints a new key pair (keep the private key secret)
 //	licensetool licence -email a@b.in -days 31 [-device ID] [-plan PRO]
-//	licensetool pricing -version 2 -price 99 -gst 18 -checkout https://...
+//	licensetool pricing -version 2 -price 99 -checkout https://...
 //	licensetool verify  -file licence.txt      # checks a licence or pricing file
 //	licensetool update  -version 0.1.7 -base https://host/dir/ build/bin/*  # signed update.json
 //
@@ -76,7 +76,7 @@ func run(args []string, env func(string) string, now func() time.Time, out io.Wr
 		fs := flag.NewFlagSet("pricing", flag.ContinueOnError)
 		ver := fs.Int("version", 1, "pricing version (must increase)")
 		price := fs.Float64("price", 99, "monthly price in INR before GST")
-		gst := fs.Float64("gst", 18, "GST percent")
+		gst := fs.Float64("gst", 0, "GST percent (0 = no GST charged)")
 		checkout := fs.String("checkout", "", "payment page URL")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err

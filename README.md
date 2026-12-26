@@ -57,7 +57,7 @@ To try PRO locally, run `go run ./cmd/licensetool keygen`, then build with that 
 
 The design keeps the backend as small as possible. Everything runs on the desktop, and the only remote pieces are:
 
-1. **A signed `pricing.json`** in a storage bucket, with ₹99 + GST, the checkout URL and the PRO feature list. Changing the price means uploading a newly signed file.
+1. **A signed `pricing.json`** in a storage bucket, with the ₹99/month price, the checkout URL and the PRO feature list. Changing the price means uploading a newly signed file.
 2. **A tiny activation endpoint** (`/v1/activate`, `/v1/refresh`). It turns a paid subscription into a signed licence. It is optional, since licence keys can also be pasted by hand.
 3. **A telemetry endpoint**. It is optional, and the app only sends to it after the user opts in.
 4. **A signed `update.json`** that CI publishes with each release. The app checks it every 30 minutes and offers a one-click update (`internal/update`).

@@ -169,18 +169,21 @@ type Pricing struct {
 // DefaultPricing applies when no signed pricing file is available.
 func DefaultPricing() Pricing {
 	return Pricing{
-		Version: 0, PriceINR: 99, GSTPct: 18,
+		Version: 0, PriceINR: 99,
 		ProFeatures: []Feature{FeatureWatchlist, FeatureMTFRadar, FeatureScaleOut, FeatureMonteCarlo, FeatureIndicators, FeatureBreakout, FeatureTopPick},
 	}
 }
 
-// Total is price plus GST, rounded to paise.
+// Total is price plus GST (if any), rounded to paise.
 func (p Pricing) Total() float64 {
 	return float64(int64(p.PriceINR*(100+p.GSTPct)+0.5)) / 100
 }
 
-// Label renders "₹99 + GST (₹116.82/month)".
+// Label renders "₹99/month", or "₹99 + GST (₹116.82/month)" once a pricing file sets GST.
 func (p Pricing) Label() string {
+	if p.GSTPct == 0 {
+		return fmt.Sprintf("₹%g/month", p.PriceINR)
+	}
 	return fmt.Sprintf("₹%g + GST (₹%.2f/month)", p.PriceINR, p.Total())
 }
 

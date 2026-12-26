@@ -1,6 +1,6 @@
 # What we need from Nirmal
 
-The Go rewrite builds, tests and runs without any of the items below. The app works on the Free plan with built-in pricing (₹99 + GST), and CI produces unsigned test installers. Each item here unlocks one piece of the paid product.
+The Go rewrite builds, tests and runs without any of the items below. The app works on the Free plan with built-in pricing (₹99/month, no GST), and CI produces unsigned test installers. Each item here unlocks one piece of the paid product.
 
 Nothing has been created in any cloud account. Every account, key and payment setup below is for Nirmal to create and own.
 
@@ -13,7 +13,7 @@ Nothing has been created in any cloud account. Every account, key and payment se
 ## 2. Storage bucket for pricing and telemetry (Cloudflare R2, as discussed)
 
 - [ ] A Cloudflare account, with an R2 bucket that is publicly readable on a domain (for example `cdn.orbpro.in`).
-- [ ] Upload the signed pricing file: `licensetool pricing -version 1 -price 99 -gst 18 -checkout <payment link>`, saved as `pricing.json`.
+- [ ] Upload the signed pricing file: `licensetool pricing -version 1 -price 99 -checkout <payment link>`, saved as `pricing.json`.
   - The PRO feature list in that file must include every PRO key: `watchlist`, `mtf_radar`, `scale_out`, `monte_carlo`, `indicators`, `breakout_badge` and `top_pick` (the #1 Top Mover card). Any key left out becomes free. `licensetool` from this version or later writes all of them; a file signed with an older `licensetool` has to be re-signed.
 - [ ] Set its URL as the GitHub variable `PRICING_URL`.
 - [ ] Decide whether we want usage telemetry at all. If yes, the endpoint that receives batches goes in `TELEMETRY_URL`. The app only sends after the user opts in, and it never sends emails, symbols or trades.
@@ -21,8 +21,8 @@ Nothing has been created in any cloud account. Every account, key and payment se
 ## 3. Payment gateway with recurring billing
 
 - [ ] An account with an Indian gateway that supports subscriptions or UPI AutoPay, such as Razorpay Subscriptions, Cashfree Subscriptions or PayU. This needs KYC under the business name.
-- [ ] A ₹99/month + 18% GST plan, and the hosted checkout link for it.
-- [ ] A GSTIN, if GST is being charged.
+- [ ] A ₹99/month plan (no GST), and the hosted checkout link for it.
+- GST is off for now. If it is needed later, get a GSTIN and publish a new pricing file with `-gst 18`; the app then shows the price with GST without a new release.
 - [ ] The webhook secret, which the activation endpoint needs (item 4).
 
 ## 4. Small activation endpoint (optional; licence keys can be emailed by hand at first)
